@@ -1,0 +1,1 @@
+object: { 10 x: 120 ; 20 } ; object[2] print object.x print 50 -> object[1] object[1] print

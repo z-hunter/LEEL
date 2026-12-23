@@ -1,0 +1,3 @@
+code: { 1 2 + } ; 5 -> code[3]
+print
+code[3] print

@@ -1,0 +1,3 @@
+seed: 4 ;
+box: { answer: seed 3 + ; 88 print } ;
+box print

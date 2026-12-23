@@ -1,0 +1,3 @@
+fail: ( int -- int ) { drop 1 0 / } ;
+42 7 'fail execute
+print print print

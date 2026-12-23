@@ -1,0 +1,1 @@
+run: ( b:Block -- int ) { b execute } ;

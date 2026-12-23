@@ -1,0 +1,1 @@
+player: { position: { x: 120 ; y: 80 ; } ; } ; player.position.x print

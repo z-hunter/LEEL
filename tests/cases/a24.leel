@@ -1,0 +1,4 @@
+adder: ( int -- int ) { offset: 10 ; offset + } ;
+5 adder print
+20 -> adder.offset
+5 adder print

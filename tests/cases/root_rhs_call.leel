@@ -1,0 +1,3 @@
+inc: ( int -- int ) { 1 + } ;
+value: 5 inc ;
+value print

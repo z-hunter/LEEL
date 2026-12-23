@@ -1,0 +1,4 @@
+make: ( n:int -- Block ) {
+    child: ( -- int ) { n } ;
+    'child
+} ;

@@ -1,0 +1,1 @@
+data: { 10 20 } ; 50 -> data[1] data[1] print

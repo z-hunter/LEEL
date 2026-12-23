@@ -1,0 +1,9 @@
+state: { x: 0 ; } ;
+fail: ( int -- int ) {
+    drop
+    99 -> state.x
+    1 0 /
+} ;
+42 7 fail
+print print
+state.x print

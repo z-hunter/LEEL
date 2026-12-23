@@ -1,0 +1,2 @@
+run: ( -- int ) { { { 10 } } execute execute } ;
+run print

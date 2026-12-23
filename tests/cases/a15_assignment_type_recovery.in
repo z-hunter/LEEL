@@ -1,0 +1,4 @@
+b: { x: 1 ; } ;
+"s" -> b.x
+b.x print
+print

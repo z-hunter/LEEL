@@ -1,0 +1,1 @@
+bad: ( n:int -- int ) { child: { n } ; 1 } ;

@@ -1,0 +1,2 @@
+scale: ( int factor:int -- int ) { factor * } ;
+99 10 20 scale print print

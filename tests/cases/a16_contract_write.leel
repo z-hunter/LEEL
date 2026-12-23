@@ -1,0 +1,1 @@
+square: ( int -- int ) { dup * } ; 5 -> square[1]

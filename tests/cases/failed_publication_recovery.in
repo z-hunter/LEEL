@@ -1,0 +1,4 @@
+1 print
+bad: 1 "x" + ;
+2 print
+bad print

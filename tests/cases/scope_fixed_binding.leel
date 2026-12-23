@@ -1,0 +1,9 @@
+x: 10 ;
+box: {
+    read-root: ( -- int ) { x } ;
+    x: 20 ;
+    read-box: ( -- int ) { x } ;
+} ;
+'box.read-root execute print
+'box.read-box execute print
+box.x print

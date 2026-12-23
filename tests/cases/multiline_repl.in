@@ -1,0 +1,4 @@
+box: {
+answer: 5 ;
+} ;
+box print
