@@ -1,4 +1,5 @@
 #include "primitives.h"
+#include "display.h"
 
 #include <string.h>
 
@@ -115,38 +116,43 @@ static bool primitive_divide(LeelVm *vm, FILE *output)
 
 static bool primitive_print(LeelVm *vm, FILE *output)
 {
-    const LeelValue *value;
-    int status = 0;
-
     if (output == NULL) {
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT, "print requires an output stream");
     }
-    value = &vm->values[vm->size - 1];
-    switch (value->type) {
-    case LEEL_VALUE_INT:
-        status = fprintf(output, "%lld", (long long)value->as.integer);
-        break;
-    case LEEL_VALUE_STRING:
-        if (fwrite(leel_value_string_bytes(value), 1, leel_value_string_length(value), output)
-                != leel_value_string_length(value)) {
-            return leel_vm_set_diagnostic(vm, LEEL_ERROR_IO, "output error");
-        }
-        break;
-    case LEEL_VALUE_BLOCK:
-        if (value->as.block == NULL || !leel_block_is_alive(value->as.block)) {
-            status = fputs("<Block invalid>", output);
-            break;
-        }
-        status = fputs("<Block>", output);
-        break;
-    case LEEL_VALUE_CODE:
-        status = fputs("<Code>", output);
-        break;
-    default:
-        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE, "cannot print this value");
-    }
-    if (status < 0 || fputc('\n', output) == EOF) {
+    if (!leel_display_print_value(output, &vm->values[vm->size - 1])) {
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_IO, "output error");
+    }
+    return leel_vm_drop(vm);
+}
+
+static bool primitive_stack(LeelVm *vm, FILE *output)
+{
+    if (output == NULL) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                      ".s requires an output stream");
+    }
+    return leel_display_stack(output, vm)
+        || leel_vm_set_diagnostic(vm, LEEL_ERROR_IO, "output error");
+}
+
+static bool primitive_words(LeelVm *vm, FILE *output)
+{
+    if (output == NULL) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                      "words requires an output stream");
+    }
+    return leel_display_words(output, vm)
+        || leel_vm_set_diagnostic(vm, LEEL_ERROR_IO, "output error");
+}
+
+static bool primitive_see(LeelVm *vm, FILE *output)
+{
+    if (output == NULL) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                      "see requires an output stream");
+    }
+    if (!leel_display_see(output, vm, &vm->values[vm->size - 1])) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_IO, "inspection output error");
     }
     return leel_vm_drop(vm);
 }
@@ -167,7 +173,13 @@ static const LeelPrimitive primitives[] = {
     { "/", EFFECT(2, 1, LEEL_PRIMITIVE_TYPE_INT, LEEL_PRIMITIVE_TYPE_INT,
                   LEEL_PRIMITIVE_TYPE_INT, LEEL_PRIMITIVE_TYPE_ANY), primitive_divide },
     { "print", EFFECT(1, 0, LEEL_PRIMITIVE_TYPE_T, LEEL_PRIMITIVE_TYPE_ANY,
-                      LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_print }
+                      LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_print },
+    { ".s", EFFECT(0, 0, LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY,
+                   LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_stack },
+    { "words", EFFECT(0, 0, LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY,
+                       LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_words },
+    { "see", EFFECT(1, 0, LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE, LEEL_PRIMITIVE_TYPE_ANY,
+                    LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_see }
 };
 
 const LeelPrimitive *leel_primitive_table(size_t *count)
@@ -211,6 +223,8 @@ static bool check_effect(LeelVm *vm, const LeelPrimitiveEffect *effect)
             : type == LEEL_PRIMITIVE_TYPE_U ? &variable_u : NULL;
 
         if ((type == LEEL_PRIMITIVE_TYPE_INT && actual != LEEL_VALUE_INT)
+                || (type == LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE
+                    && actual != LEEL_VALUE_BLOCK && actual != LEEL_VALUE_CODE)
                 || (variable != NULL && *variable != LEEL_VALUE_NONE && *variable != actual)) {
             return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE, "primitive argument type mismatch");
         }

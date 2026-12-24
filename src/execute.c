@@ -37,6 +37,7 @@ static bool resolve_slot(LeelVm *vm, const LeelCode *code,
 
 static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
                                 unsigned depth);
+static bool execute_stack_block_depth(LeelVm *vm, FILE *output, unsigned depth);
 
 static bool execute_slot_read(LeelVm *vm, const LeelCode *code, bool reference)
 {
@@ -123,7 +124,7 @@ static bool execute_instruction(LeelVm *vm, const LeelValue *instruction,
         }
     }
     case LEEL_CODE_READ_LOCAL:
-        if (code->operand >= (uint64_t)input_count
+        if (contract == NULL || code->operand >= (uint64_t)input_count
                 || contract->inputs[(size_t)code->operand].name == NULL) {
             return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
                                           "Code refers to an unavailable named input");
@@ -144,6 +145,8 @@ static bool execute_instruction(LeelVm *vm, const LeelValue *instruction,
         }
         leel_value_clear(&target);
         return true;
+    case LEEL_CODE_EXECUTE:
+        return execute_stack_block_depth(vm, output, depth + 1);
     default:
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
                                       "Block contains an invalid Code opcode");
@@ -160,8 +163,10 @@ static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
                                 unsigned depth)
 {
     const LeelContract *contract;
+    LeelAbstractEffect inferred = {0};
     LeelValue *snapshot = NULL;
     size_t input_count;
+    size_t output_count;
     size_t base;
     size_t previous_base;
     size_t index;
@@ -179,34 +184,41 @@ static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
     }
     contract = leel_block_contract(block);
     if (contract == NULL) {
-        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE, "Block has no callable contract");
+        if (!leel_contract_infer_block_effect(vm, block, &inferred)) return false;
     }
-    if ((contract->input_count != 0 && contract->inputs == NULL)
-            || (contract->output_count != 0 && contract->outputs == NULL)) {
+    if (contract != NULL && ((contract->input_count != 0 && contract->inputs == NULL)
+            || (contract->output_count != 0 && contract->outputs == NULL))) {
+        leel_contract_abstract_effect_clear(&inferred);
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
                                       "Block has an invalid contract shape");
     }
-    input_count = contract->input_count;
+    input_count = contract != NULL ? contract->input_count : 0;
+    output_count = contract != NULL ? contract->output_count : inferred.count;
     if (vm->size < vm->frame_base || input_count > vm->size - vm->frame_base) {
+        leel_contract_abstract_effect_clear(&inferred);
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_STACK_UNDERFLOW,
                                       "not enough values for Block inputs");
     }
     base = vm->size - input_count;
-    if (contract->output_count > SIZE_MAX - base) {
+    if (output_count > SIZE_MAX - base) {
+        leel_contract_abstract_effect_clear(&inferred);
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
                                       "Block contract stack effect is too large");
     }
     for (index = 0; index < input_count; index++) {
         const LeelValue *input = &vm->values[base + index];
         if (input->type != contract->inputs[index].type) {
+            leel_contract_abstract_effect_clear(&inferred);
             return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE, "Block input type mismatch");
         }
         if (input->type == LEEL_VALUE_BLOCK && !leel_block_is_alive(input->as.block)) {
+            leel_contract_abstract_effect_clear(&inferred);
             return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
                                           "Block input is invalid");
         }
     }
     if (input_count > SIZE_MAX / sizeof(*snapshot)) {
+        leel_contract_abstract_effect_clear(&inferred);
         return leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
                                       "Block input snapshot is too large");
     }
@@ -215,6 +227,7 @@ static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
         snapshot = (LeelValue *)calloc(input_count, sizeof(*snapshot));
         if (snapshot == NULL) {
             free(snapshot);
+            leel_contract_abstract_effect_clear(&inferred);
             return leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
                                           "unable to allocate Block call frame");
         }
@@ -222,6 +235,7 @@ static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
             if (!leel_value_copy(&vm->values[base + index], &snapshot[index])) {
                 clear_values(snapshot, snapshot_count);
                 free(snapshot);
+                leel_contract_abstract_effect_clear(&inferred);
                 return leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
                                               "unable to retain Block input snapshot");
             }
@@ -234,7 +248,7 @@ static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
         size_t write = base;
         for (index = 0; index < input_count; index++) {
             size_t source = base + index;
-            if (contract->inputs[index].name == NULL) {
+            if (contract != NULL && contract->inputs[index].name == NULL) {
                 if (source != write) {
                     vm->values[write] = vm->values[source];
                     vm->values[source] = (LeelValue)LEEL_VALUE_INIT;
@@ -261,13 +275,15 @@ static bool execute_block_depth(LeelVm *vm, LeelBlock *block, FILE *output,
             goto rollback;
         }
     }
-    if (vm->size != base + contract->output_count) {
+    if (vm->size != base + output_count) {
         leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
                                "Block output count does not match its contract");
         goto rollback;
     }
-    for (index = 0; index < contract->output_count; index++) {
-        if (vm->values[base + index].type != contract->outputs[index]) {
+    for (index = 0; index < output_count; index++) {
+        LeelValueType expected = contract != NULL
+            ? contract->outputs[index] : inferred.values[index].type;
+        if (vm->values[base + index].type != expected) {
             leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
                                    "Block output type does not match its contract");
             goto rollback;
@@ -294,6 +310,7 @@ done:
     }
     clear_values(snapshot, snapshot_count);
     free(snapshot);
+    leel_contract_abstract_effect_clear(&inferred);
     return ok;
 }
 
@@ -301,4 +318,39 @@ bool leel_execute_block(LeelVm *vm, LeelBlock *block, FILE *output)
 {
     if (vm == NULL || output == NULL) return false;
     return execute_block_depth(vm, block, output, 0);
+}
+
+static bool execute_stack_block_depth(LeelVm *vm, FILE *output, unsigned depth)
+{
+    LeelValue operand;
+    size_t index;
+    bool ok;
+
+    if (vm->size <= vm->frame_base) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_STACK_UNDERFLOW,
+                                      "stack underflow at execute");
+    }
+    index = --vm->size;
+    operand = vm->values[index];
+    vm->values[index] = (LeelValue)LEEL_VALUE_INIT;
+    if (operand.type != LEEL_VALUE_BLOCK || !leel_block_is_alive(operand.as.block)) {
+        leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE, "execute requires a live Block");
+        ok = false;
+    } else {
+        ok = execute_block_depth(vm, operand.as.block, output, depth);
+    }
+    if (ok) {
+        leel_value_clear(&operand);
+    } else {
+        /* Pop freed this exact slot, so failure restoration transfers without allocation. */
+        vm->values[vm->size++] = operand;
+        operand = (LeelValue)LEEL_VALUE_INIT;
+    }
+    return ok;
+}
+
+bool leel_execute_stack_block(LeelVm *vm, FILE *output)
+{
+    if (vm == NULL || output == NULL) return false;
+    return execute_stack_block_depth(vm, output, 0);
 }

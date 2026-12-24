@@ -24,6 +24,7 @@ typedef struct {
     bool has_position;
     size_t line;
     size_t column;
+    char context[64];
 } LeelDiagnostic;
 
 typedef struct LeelVm {
@@ -40,6 +41,7 @@ typedef struct LeelVm {
 void leel_vm_init(LeelVm *vm);
 void leel_vm_destroy(LeelVm *vm);
 void leel_vm_set_position(LeelVm *vm, size_t line, size_t column);
+void leel_vm_set_context(LeelVm *vm, const void *bytes, size_t length);
 bool leel_vm_set_diagnostic(LeelVm *vm, LeelErrorCategory category, const char *message);
 const LeelDiagnostic *leel_vm_diagnostic(const LeelVm *vm);
 size_t leel_vm_stack_size(const LeelVm *vm);

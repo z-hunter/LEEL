@@ -54,7 +54,7 @@ static bool supported_syntax(const LeelToken *token)
     return token->type == LEEL_TOKEN_NAME || token->type == LEEL_TOKEN_INTEGER
         || token->type == LEEL_TOKEN_STRING || token->type == LEEL_TOKEN_PLUS
         || token->type == LEEL_TOKEN_MINUS || token->type == LEEL_TOKEN_STAR
-        || token->type == LEEL_TOKEN_SLASH;
+        || token->type == LEEL_TOKEN_SLASH || token->type == LEEL_TOKEN_DOT_S;
 }
 
 typedef struct BlockedName BlockedName;
@@ -104,9 +104,17 @@ static LeelEvalStatus parser_error(Parser *parser, const LeelToken *token,
 {
     if (token != NULL) {
         leel_vm_set_position(parser->vm, token->line, token->column);
+        leel_vm_set_context(parser->vm, token->source, token->length);
     }
     leel_vm_set_diagnostic(parser->vm, category, message);
     return LEEL_EVAL_ERROR;
+}
+
+static LeelLexStatus incomplete_input(Parser *parser, const LeelToken *token,
+                                      const char *message)
+{
+    (void)parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT, message);
+    return LEEL_LEX_INCOMPLETE;
 }
 
 static LeelEvalStatus unsupported_token(Parser *parser, const LeelToken *token)
@@ -169,6 +177,49 @@ typedef struct {
     LeelBlockSlotRef slot;
 } ResolvedPath;
 
+typedef struct {
+    const LeelToken *operator;
+    const LeelToken *component;
+    size_t next;
+    bool numeric;
+} PathStep;
+
+static bool path_step(Parser *parser, size_t position, PathStep *out, bool *has_step)
+{
+    const LeelToken *token;
+
+    if (position >= parser->count) {
+        *has_step = false;
+        return true;
+    }
+    token = &parser->tokens[position];
+    if (token->type == LEEL_TOKEN_DOT) {
+        if (position + 1 >= parser->count
+                || parser->tokens[position + 1].type != LEEL_TOKEN_NAME) {
+            parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
+                         "expected a name after '.'");
+            return false;
+        }
+        *out = (PathStep){ token, &parser->tokens[position + 1], position + 2, false };
+        *has_step = true;
+        return true;
+    }
+    if (token->type == LEEL_TOKEN_LBRACKET) {
+        if (position + 2 >= parser->count
+                || parser->tokens[position + 1].type != LEEL_TOKEN_INTEGER
+                || parser->tokens[position + 2].type != LEEL_TOKEN_RBRACKET) {
+            parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
+                         "expected a positive index and ']' in path");
+            return false;
+        }
+        *out = (PathStep){ token, &parser->tokens[position + 1], position + 3, true };
+        *has_step = true;
+        return true;
+    }
+    *has_step = false;
+    return true;
+}
+
 /* Path suffixes never search lexical parents; only the initial name does. */
 static bool resolve_path(Parser *parser, LeelBlock *scope, const BlockedName *blocked,
                          size_t start, size_t *end, ResolvedPath *out)
@@ -194,64 +245,46 @@ static bool resolve_path(Parser *parser, LeelBlock *scope, const BlockedName *bl
         return false;
     }
     while (position < parser->count) {
-        const LeelToken *part = &parser->tokens[position];
+        PathStep step;
+        bool has_step;
         LeelValue container = LEEL_VALUE_INIT;
         LeelBlock *next;
         LeelBlockStatus status;
 
-        if (part->type != LEEL_TOKEN_DOT && part->type != LEEL_TOKEN_LBRACKET) {
-            break;
-        }
+        if (!path_step(parser, position, &step, &has_step)) return false;
+        if (!has_step) break;
         status = leel_block_read(owner, slot, &container);
         if (status != LEEL_BLOCK_OK) {
-            fail_block_status(parser, part, status);
+            fail_block_status(parser, step.operator, status);
             return false;
         }
         if (container.type != LEEL_VALUE_BLOCK || !leel_block_is_alive(container.as.block)) {
             leel_value_clear(&container);
-            parser_error(parser, part, LEEL_ERROR_TYPE, "path component is not a Block");
+            parser_error(parser, step.operator, LEEL_ERROR_TYPE, "path component is not a Block");
             return false;
         }
         next = container.as.block;
-        if (part->type == LEEL_TOKEN_DOT) {
-            if (position + 1 >= parser->count
-                    || parser->tokens[position + 1].type != LEEL_TOKEN_NAME) {
-                leel_value_clear(&container);
-                parser_error(parser, part, LEEL_ERROR_INVALID_ARGUMENT,
-                             "expected a name after '.'");
-                return false;
-            }
-            part = &parser->tokens[position + 1];
-            status = find_named_slot_span(next, part, &slot)
-                ? LEEL_BLOCK_OK : LEEL_BLOCK_NOT_FOUND;
-            position += 2;
-        } else {
-            int64_t index;
-            if (position + 2 >= parser->count
-                    || parser->tokens[position + 1].type != LEEL_TOKEN_INTEGER
-                    || parser->tokens[position + 2].type != LEEL_TOKEN_RBRACKET) {
-                leel_value_clear(&container);
-                parser_error(parser, part, LEEL_ERROR_INVALID_ARGUMENT,
-                             "expected a positive index and ']' in path");
-                return false;
-            }
-            index = parser->tokens[position + 1].integer;
+        if (step.numeric) {
+            int64_t index = step.component->integer;
             if (index <= 0 || (uint64_t)index > (uint64_t)SIZE_MAX) {
                 leel_value_clear(&container);
-                parser_error(parser, &parser->tokens[position + 1], LEEL_ERROR_INVALID_ARGUMENT,
+                parser_error(parser, step.component, LEEL_ERROR_INVALID_ARGUMENT,
                              "path index must be a positive in-range integer");
                 return false;
             }
             status = leel_block_find_numeric(next, (size_t)index, &slot);
-            position += 3;
+        } else {
+            status = find_named_slot_span(next, step.component, &slot)
+                ? LEEL_BLOCK_OK : LEEL_BLOCK_NOT_FOUND;
         }
         if (status != LEEL_BLOCK_OK) {
             leel_value_clear(&container);
-            fail_block_status(parser, part, status);
+            fail_block_status(parser, step.numeric ? step.operator : step.component, status);
             return false;
         }
         owner = next;
         leel_value_clear(&container);
+        position = step.next;
     }
     out->owner = owner;
     out->slot = slot;
@@ -270,31 +303,16 @@ static bool skip_path_syntax(Parser *parser, size_t *position)
     }
     cursor++;
     while (cursor < parser->count) {
-        LeelToken *token = &parser->tokens[cursor];
-        if (token->type == LEEL_TOKEN_DOT) {
-            if (cursor + 1 >= parser->count || parser->tokens[cursor + 1].type != LEEL_TOKEN_NAME) {
-                parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
-                             "expected a name after '.'");
-                return false;
-            }
-            cursor += 2;
-        } else if (token->type == LEEL_TOKEN_LBRACKET) {
-            if (cursor + 2 >= parser->count
-                    || parser->tokens[cursor + 1].type != LEEL_TOKEN_INTEGER
-                    || parser->tokens[cursor + 2].type != LEEL_TOKEN_RBRACKET) {
-                parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
-                             "expected a positive index and ']' in path");
-                return false;
-            }
-            if (parser->tokens[cursor + 1].integer <= 0) {
-                parser_error(parser, &parser->tokens[cursor + 1], LEEL_ERROR_INVALID_ARGUMENT,
-                             "path index must be positive");
-                return false;
-            }
-            cursor += 3;
-        } else {
-            break;
+        PathStep step;
+        bool has_step;
+        if (!path_step(parser, cursor, &step, &has_step)) return false;
+        if (!has_step) break;
+        if (step.numeric && step.component->integer <= 0) {
+            parser_error(parser, step.component, LEEL_ERROR_INVALID_ARGUMENT,
+                         "path index must be positive");
+            return false;
         }
+        cursor = step.next;
     }
     *position = cursor;
     return true;
@@ -365,6 +383,8 @@ static LeelLexStatus validate_body_item(Parser *parser, bool in_block, unsigned 
 
 static LeelLexStatus validate_block(Parser *parser, unsigned depth)
 {
+    const LeelToken *opening = &parser->tokens[parser->position];
+
     if (depth > 64) {
         parser_error(parser, &parser->tokens[parser->position], LEEL_ERROR_INVALID_ARGUMENT,
                      "Block nesting limit exceeded");
@@ -392,11 +412,12 @@ static LeelLexStatus validate_block(Parser *parser, unsigned depth)
             return status;
         }
     }
-    return LEEL_LEX_INCOMPLETE;
+    return incomplete_input(parser, opening, "unclosed Block; expected '}'");
 }
 
 static LeelLexStatus validate_declaration(Parser *parser, unsigned depth)
 {
+    const LeelToken *declaration = &parser->tokens[parser->position];
     size_t rhs_count = 0;
 
     parser->position += 2;
@@ -410,7 +431,7 @@ static LeelLexStatus validate_declaration(Parser *parser, unsigned depth)
                                                               &shape, &error);
         if (parsed == LEEL_CONTRACT_PARSE_INCOMPLETE) {
             leel_contract_clear(&shape);
-            return LEEL_LEX_INCOMPLETE;
+            return incomplete_input(parser, declaration, "incomplete contract definition");
         }
         if (parsed == LEEL_CONTRACT_PARSE_ERROR) {
             const LeelToken *at = error.line != 0 && error.token_index < parser->count
@@ -422,7 +443,10 @@ static LeelLexStatus validate_declaration(Parser *parser, unsigned depth)
             return LEEL_LEX_ERROR;
         }
         leel_contract_clear(&shape);
-        if (body >= parser->count) return LEEL_LEX_INCOMPLETE;
+        if (body >= parser->count) {
+            return incomplete_input(parser, declaration,
+                                    "contract definition is missing its Block body");
+        }
         if (parser->tokens[body].type != LEEL_TOKEN_LBRACE) {
             parser_error(parser, &parser->tokens[body], LEEL_ERROR_INVALID_ARGUMENT,
                          "contract definition requires exactly one Block body");
@@ -432,7 +456,10 @@ static LeelLexStatus validate_declaration(Parser *parser, unsigned depth)
         if (validate_block(parser, depth + 1) != LEEL_LEX_TOKEN) {
             return parser->position >= parser->count ? LEEL_LEX_INCOMPLETE : LEEL_LEX_ERROR;
         }
-        if (parser->position >= parser->count) return LEEL_LEX_INCOMPLETE;
+        if (parser->position >= parser->count) {
+            return incomplete_input(parser, declaration,
+                                    "contract definition is missing its semicolon");
+        }
         if (parser->tokens[parser->position].type != LEEL_TOKEN_SEMICOLON) {
             parser_error(parser, &parser->tokens[parser->position], LEEL_ERROR_INVALID_ARGUMENT,
                          "contract definition must end after its Block body");
@@ -465,7 +492,7 @@ static LeelLexStatus validate_declaration(Parser *parser, unsigned depth)
         }
         rhs_count++;
     }
-    return LEEL_LEX_INCOMPLETE;
+    return incomplete_input(parser, declaration, "definition is missing its semicolon");
 }
 
 static LeelEvalStatus validate_unit(Parser *parser)
@@ -477,6 +504,10 @@ static LeelEvalStatus validate_unit(Parser *parser)
         if (token->type == LEEL_TOKEN_NAME && parser->position + 1 < parser->count
                 && parser->tokens[parser->position + 1].type == LEEL_TOKEN_COLON) {
             status = validate_declaration(parser, 0);
+        } else if (token->type == LEEL_TOKEN_RBRACE) {
+            parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
+                         "unexpected closing brace '}'");
+            return LEEL_EVAL_ERROR;
         } else if (token->type == LEEL_TOKEN_LBRACE) {
             status = validate_block(parser, 1);
         } else {
@@ -546,6 +577,7 @@ static void fail_block_status(Parser *parser, const LeelToken *token,
         : status == LEEL_BLOCK_TYPE_MISMATCH ? LEEL_ERROR_TYPE : LEEL_ERROR_INVALID_ARGUMENT;
 
     leel_vm_set_position(parser->vm, token->line, token->column);
+    leel_vm_set_context(parser->vm, token->source, token->length);
     leel_vm_set_diagnostic(parser->vm, category, message);
 }
 
@@ -860,6 +892,7 @@ static bool eval_declaration(Parser *parser, LeelBlock *owner,
             }
         }
         leel_vm_set_position(parser->vm, name->line, name->column);
+        leel_vm_set_context(parser->vm, name->source, name->length);
         if (!leel_contract_validate_block(parser->vm, result.as.block, &shape)) {
             leel_contract_clear(&shape);
             leel_value_clear(&result);
@@ -960,6 +993,15 @@ static bool compile_block_name(Parser *parser, LeelBlock *block,
     NameResolution resolution;
     size_t local_index;
 
+    if (token_is_name(token, "execute")) {
+        code = leel_value_execute_code();
+        status = leel_block_append(block, &code);
+        if (status != LEEL_BLOCK_OK) {
+            fail_block_status(parser, token, status);
+            return false;
+        }
+        return true;
+    }
     if (token_is_name(token, "exit")) {
         parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT, "exit is not allowed inside a Block");
         return false;
@@ -1223,7 +1265,8 @@ static LeelBlockStatus build_block(Parser *parser, LeelBlock *owner,
             continue;
         }
         if (token->type == LEEL_TOKEN_PLUS || token->type == LEEL_TOKEN_MINUS
-                || token->type == LEEL_TOKEN_STAR || token->type == LEEL_TOKEN_SLASH) {
+                || token->type == LEEL_TOKEN_STAR || token->type == LEEL_TOKEN_SLASH
+                || token->type == LEEL_TOKEN_DOT_S) {
             if (!compile_block_name(parser, block_value.as.block, blocked, token,
                                     locals, allow_locals)) {
                 leel_value_clear(&block_value);
@@ -1258,6 +1301,11 @@ static LeelEvalStatus lex_unit(LeelVm *vm, const void *source, size_t length, To
             return LEEL_EVAL_OK;
         }
         if (status == LEEL_LEX_INCOMPLETE) {
+            leel_vm_set_position(vm, lexer.line, lexer.column);
+            leel_vm_set_context(vm, lexer.source + lexer.offset,
+                                lexer.length - lexer.offset);
+            leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                   "unterminated string at EOF");
             return LEEL_EVAL_INCOMPLETE;
         }
         if (status == LEEL_LEX_ERROR) {
@@ -1291,6 +1339,7 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
         return LEEL_EVAL_ERROR;
     }
     leel_vm_set_diagnostic(vm, LEEL_ERROR_NONE, "");
+    leel_vm_set_context(vm, NULL, 0);
     status = lex_unit(vm, source, length, &tokens);
     if (status != LEEL_EVAL_OK) {
         clear_tokens(&tokens);
@@ -1311,6 +1360,7 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
         NameResolution resolution;
 
         leel_vm_set_position(vm, token->line, token->column);
+        leel_vm_set_context(vm, token->source, token->length);
         if (token->type == LEEL_TOKEN_NAME && parser.position + 1 < parser.count
                 && parser.tokens[parser.position + 1].type == LEEL_TOKEN_COLON) {
             if (!eval_declaration(&parser, &vm->root, NULL, 0, NULL)) {
@@ -1424,6 +1474,14 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
                 parser.position = end;
                 continue;
             }
+            if (token_is_name(token, "execute")) {
+                if (!leel_execute_stack_block(vm, output)) {
+                    status = LEEL_EVAL_ERROR;
+                    break;
+                }
+                parser.position++;
+                continue;
+            }
             LeelValue value = LEEL_VALUE_INIT;
             resolution = resolve_name(&vm->root, token, NULL, &target, &slot);
             if (resolution == NAME_FOUND) {
@@ -1501,9 +1559,12 @@ static void print_diagnostic(FILE *errors, const LeelDiagnostic *diagnostic)
     default: category = "error"; break;
     }
     if (diagnostic->has_position) {
-        (void)fprintf(errors, "error: %s at %lu:%lu: %s\n", category,
-                      (unsigned long)diagnostic->line, (unsigned long)diagnostic->column,
-                      diagnostic->message);
+        (void)fprintf(errors, "error: %s at %lu:%lu", category,
+                      (unsigned long)diagnostic->line, (unsigned long)diagnostic->column);
+        if (diagnostic->context[0] != '\0') {
+            (void)fprintf(errors, " near [%s]", diagnostic->context);
+        }
+        (void)fprintf(errors, ": %s\n", diagnostic->message);
     } else {
         (void)fprintf(errors, "error: %s: %s\n", category, diagnostic->message);
     }
@@ -1560,10 +1621,17 @@ int leel_run_stream(LeelVm *vm, FILE *input, FILE *output, FILE *errors,
         }
         if (!got_line && feof(input)) {
             if (buffer.length != 0) {
-                (void)leel_vm_set_position(vm, next_line, 1);
-                (void)leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
-                                             "incomplete input at EOF");
-                print_diagnostic(errors, leel_vm_diagnostic(vm));
+                LeelDiagnostic diagnostic = *leel_vm_diagnostic(vm);
+                if (diagnostic.category == LEEL_ERROR_NONE) {
+                    (void)leel_vm_set_position(vm, next_line, 1);
+                    (void)leel_vm_set_context(vm, NULL, 0);
+                    (void)leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                                 "incomplete input at EOF");
+                    diagnostic = *leel_vm_diagnostic(vm);
+                } else {
+                    diagnostic.line += unit_start_line - 1;
+                }
+                print_diagnostic(errors, &diagnostic);
                 failed = true;
             }
             break;

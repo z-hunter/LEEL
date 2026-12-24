@@ -1,9 +1,10 @@
 ---
 id: LEEL-4
 title: M3 — Контракты, валидатор и вызовы
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-23T18:38:34Z'
+updated_date: '2026-12-23T23:04:11Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -23,5 +24,11 @@ ordinal: 17000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Подзадача приёмки этапа завершена с проверяемыми свидетельствами.
+- [x] #1 Подзадача приёмки этапа завершена с проверяемыми свидетельствами.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+M3 принят. Контракты, валидатор и вызов через имя/execute работают в общем evaluator.
+<!-- SECTION:FINAL_SUMMARY:END -->

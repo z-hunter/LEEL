@@ -1,0 +1,4 @@
+position: { x: 10 ; y: 20 ; } ;
+position.x print
+30 -> position.y
+position.y print

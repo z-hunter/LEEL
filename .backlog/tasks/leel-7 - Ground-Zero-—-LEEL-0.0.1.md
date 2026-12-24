@@ -1,10 +1,10 @@
 ---
 id: LEEL-7
 title: Ground Zero — LEEL 0.0.1
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-23T18:43:16Z'
-updated_date: '2026-12-23T19:00:12Z'
+updated_date: '2026-12-24T00:55:08Z'
 labels: []
 milestone: m-6
 dependencies:
@@ -14,6 +14,8 @@ documentation:
   - doc/Backlog.md
   - doc/LEEL.md
   - doc/Ground_Zero_Semantics.md
+  - doc/Ground_Zero_Acceptance.md
+  - README.md
 ordinal: 32000
 ---
 
@@ -25,5 +27,11 @@ ordinal: 32000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Приёмка M0–M5 завершена, A01–A27 подтверждены тестами, переданы локальный бинарник 0.0.1 и команды запуска.
+- [x] #1 Приёмка M0–M5 завершена, A01–A27 подтверждены тестами, переданы локальный бинарник 0.0.1 и команды запуска.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Ground Zero 0.0.1 завершён. M0–M5 приняты, A01–A27 подтверждены CTest. Для запуска REPL: build/leel.exe. GCC Debug и Release, MSVC ASan Release и чистая копия исходников: по 74/74 теста.
+<!-- SECTION:FINAL_SUMMARY:END -->

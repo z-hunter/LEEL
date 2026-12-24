@@ -3,12 +3,15 @@
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 static bool set_diagnostic(LeelVm *vm, LeelErrorCategory category, const char *message)
 {
-    vm->diagnostic = (LeelDiagnostic){
-        category, message, vm->line != 0 || vm->column != 0, vm->line, vm->column
-    };
+    vm->diagnostic.category = category;
+    vm->diagnostic.message = message;
+    vm->diagnostic.has_position = vm->line != 0 || vm->column != 0;
+    vm->diagnostic.line = vm->line;
+    vm->diagnostic.column = vm->column;
     return category == LEEL_ERROR_NONE;
 }
 
@@ -47,7 +50,7 @@ static bool push_copy(LeelVm *vm, const LeelValue *value)
         return set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY, "stack capacity overflow");
     }
     /* Copy first because value may point into the stack buffer that growth moves. */
-    if (!leel_value_copy(value, &copy)) {
+    if (!leel_value_copy_for_stack(value, &copy)) {
         return set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY, "unable to retain value");
     }
     if (!reserve(vm, vm->size + 1)) {
@@ -95,6 +98,22 @@ void leel_vm_set_position(LeelVm *vm, size_t line, size_t column)
     if (vm != NULL) {
         vm->line = line;
         vm->column = column;
+    }
+}
+
+void leel_vm_set_context(LeelVm *vm, const void *bytes, size_t length)
+{
+    const unsigned char *source = (const unsigned char *)bytes;
+    size_t index;
+    size_t count;
+
+    if (vm == NULL) return;
+    memset(vm->diagnostic.context, 0, sizeof(vm->diagnostic.context));
+    count = length < sizeof(vm->diagnostic.context) - 1
+        ? length : sizeof(vm->diagnostic.context) - 1;
+    for (index = 0; index < count && source != NULL; index++) {
+        unsigned char byte = source[index];
+        vm->diagnostic.context[index] = byte >= 32 && byte <= 126 ? (char)byte : '?';
     }
 }
 

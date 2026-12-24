@@ -7,5 +7,7 @@
 
 /* Execute one Block using its stored contract; failure restores its input stack suffix. */
 bool leel_execute_block(LeelVm *vm, LeelBlock *block, FILE *output);
+/* Execute the top stack Block, restoring that exact value if execution fails. */
+bool leel_execute_stack_block(LeelVm *vm, FILE *output);
 
 #endif

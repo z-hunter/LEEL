@@ -298,6 +298,11 @@ static bool apply_primitive(LeelVm *vm, AbstractStack *stack,
         if (type == LEEL_PRIMITIVE_TYPE_INT && input[index].type != LEEL_VALUE_INT) {
             return analysis_error(vm, "primitive input type mismatch");
         }
+        if (type == LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE
+                && input[index].type != LEEL_VALUE_BLOCK
+                && input[index].type != LEEL_VALUE_CODE) {
+            return analysis_error(vm, "primitive requires a Block or Code value");
+        }
         if (type == LEEL_PRIMITIVE_TYPE_T || type == LEEL_PRIMITIVE_TYPE_U) {
             size_t variable = type == LEEL_PRIMITIVE_TYPE_T ? 0 : 1;
             if (bound[variable] && variables[variable].type != input[index].type) {

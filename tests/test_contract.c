@@ -147,6 +147,20 @@ static void test_duplicate_binding_diagnostic_at_evaluator_boundary(void)
     leel_vm_destroy(&vm);
 }
 
+static void test_block_or_code_primitive_effect(void)
+{
+    static const char source[] =
+        "inspect-code: ( Code -- ) { see } ; "
+        "inspect-block: ( Block -- ) { see } ;";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "abstract see effect accepts Code and Block contract inputs");
+    check(vm.root.named_count == 2, "publish both inspected contract words");
+    leel_vm_destroy(&vm);
+}
+
 int main(void)
 {
     test_contract_shape();
@@ -155,5 +169,6 @@ int main(void)
     test_explicit_definition_is_published_after_validation();
     test_contract_block_ownership_and_cleanup();
     test_duplicate_binding_diagnostic_at_evaluator_boundary();
+    test_block_or_code_primitive_effect();
     return 0;
 }

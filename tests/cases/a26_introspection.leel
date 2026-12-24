@@ -1,0 +1,7 @@
+square: ( int -- int ) { dup * } ;
+5
+.s
+words
+'square see
+square[1] see
+.s

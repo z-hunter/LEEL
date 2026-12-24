@@ -1,0 +1,6 @@
+Block#2
+contract: ( int -- int )
+fields:
+body:
+  [1] Code{PRIMITIVE dup}
+  [2] Code{PRIMITIVE *}

@@ -136,7 +136,8 @@ static void test_owner_invalidation_and_same_owner_aliases(void)
           "create nested child Block");
     check(leel_block_define(child.as.block, "nested", &nested) == LEEL_BLOCK_OK,
           "parent slot retains nested child");
-    check(leel_value_copy(&nested, &nested_alias), "retain external nested alias");
+    check(leel_value_copy_for_stack(&nested, &nested_alias),
+          "retain nested stack alias and its owner lease");
     leel_value_clear(&nested);
     check(leel_block_define(&root, "item", &child) == LEEL_BLOCK_OK, "owner slot retains child");
     check(leel_block_define(&root, "alias", &child) == LEEL_BLOCK_OK, "same-owner alias is allowed");

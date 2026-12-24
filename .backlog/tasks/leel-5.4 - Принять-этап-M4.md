@@ -1,9 +1,11 @@
 ---
 id: LEEL-5.4
 title: Принять этап M4
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@codex'
 created_date: '2026-12-23T18:39:21Z'
+updated_date: '2026-12-24T00:43:43Z'
 labels: []
 milestone: m-4
 dependencies:
@@ -26,5 +28,17 @@ ordinal: 27000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Критерии всех подзадач этапа подтверждены командами, тестами или артефактами в Backlog.md; обязательные блокеры устранены.
+- [x] #1 Критерии всех подзадач этапа подтверждены командами, тестами или артефактами в Backlog.md; обязательные блокеры устранены.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Проверить приёмку REPL и библиотеку в общем evaluator, повторить CTest.
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+M4 проверен, GCC CTest 73/73, сценарий A21 окончен в ConPTY.
+<!-- SECTION:FINAL_SUMMARY:END -->

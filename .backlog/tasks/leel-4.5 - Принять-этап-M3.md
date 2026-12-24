@@ -1,9 +1,11 @@
 ---
 id: LEEL-4.5
 title: Принять этап M3
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@codex'
 created_date: '2026-12-23T18:38:57Z'
+updated_date: '2026-12-23T23:04:10Z'
 labels: []
 milestone: m-3
 dependencies:
@@ -27,5 +29,17 @@ ordinal: 22000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Критерии всех подзадач этапа подтверждены командами, тестами или артефактами в Backlog.md; обязательные блокеры устранены.
+- [x] #1 Критерии всех подзадач этапа подтверждены командами, тестами или артефактами в Backlog.md; обязательные блокеры устранены.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Проверить приёмочные результаты по контрактам, кадрам и execute. Повторить полный CTest и убедиться, что проверка предшествует публикации.
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+LEEL-4.1–4.4 закрыты. GCC CTest 62/62, включая границу кадра, проверку тела, A16, A18 и rollback.
+<!-- SECTION:FINAL_SUMMARY:END -->

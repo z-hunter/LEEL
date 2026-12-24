@@ -9,6 +9,17 @@ struct LeelString {
     size_t length;
 };
 
+struct LeelBlockLease {
+    size_t references;
+    size_t count;
+    LeelBlock *alignment;
+};
+
+static LeelBlock **lease_owners(struct LeelBlockLease *lease)
+{
+    return (LeelBlock **)(lease + 1);
+}
+
 static unsigned char *string_bytes(LeelString *string)
 {
     return (unsigned char *)(string + 1);
@@ -109,10 +120,72 @@ bool leel_value_copy(const LeelValue *source, LeelValue *out)
             return false;
         }
         source->as.string->references++;
-    } else if (source->type == LEEL_VALUE_BLOCK && !leel_block_retain(source->as.block)) {
-        return false;
+    } else if (source->type == LEEL_VALUE_BLOCK) {
+        if (!leel_block_retain(source->as.block)) return false;
+        if (source->lease != NULL) {
+            if (source->lease->references == SIZE_MAX) {
+                leel_block_release(source->as.block);
+                return false;
+            }
+            source->lease->references++;
+        }
     }
     *out = *source;
+    return true;
+}
+
+static void release_lease(struct LeelBlockLease *lease)
+{
+    size_t index;
+    if (lease == NULL || --lease->references != 0) return;
+    for (index = 0; index < lease->count; index++) leel_block_release(lease_owners(lease)[index]);
+    free(lease);
+}
+
+bool leel_value_copy_for_stack(const LeelValue *source, LeelValue *out)
+{
+    LeelBlock *owner;
+    struct LeelBlockLease *lease;
+    size_t count = 0;
+    size_t index = 0;
+    size_t bytes;
+
+    if (!leel_value_copy(source, out)) return false;
+    if (out->type != LEEL_VALUE_BLOCK || out->lease != NULL || out->as.block == NULL) return true;
+    for (owner = out->as.block->owner; owner != NULL && !owner->immortal; owner = owner->owner) {
+        if (count == SIZE_MAX) goto fail;
+        count++;
+    }
+    if (count == 0) return true;
+    if (count > (SIZE_MAX - sizeof(*lease)) / sizeof(LeelBlock *)) goto fail;
+    bytes = sizeof(*lease) + count * sizeof(LeelBlock *);
+    lease = (struct LeelBlockLease *)malloc(bytes);
+    if (lease == NULL) goto fail;
+    lease->references = 1;
+    lease->count = 0;
+    for (owner = out->as.block->owner; owner != NULL && !owner->immortal; owner = owner->owner) {
+        if (!leel_block_retain(owner)) {
+            release_lease(lease);
+            goto fail;
+        }
+        lease_owners(lease)[index++] = owner;
+        lease->count = index;
+    }
+    out->lease = lease;
+    return true;
+
+fail:
+    leel_value_clear(out);
+    return false;
+}
+
+bool leel_value_copy_for_slot(const LeelValue *source, LeelValue *out)
+{
+    if (!leel_value_copy(source, out)) return false;
+    if (out->lease != NULL) {
+        release_lease(out->lease);
+        out->lease = NULL;
+    }
     return true;
 }
 
@@ -129,6 +202,7 @@ void leel_value_clear(LeelValue *value)
     } else if (value->type == LEEL_VALUE_BLOCK && value->as.block != NULL) {
         leel_block_release(value->as.block);
     }
+    release_lease(value->lease);
     *value = (LeelValue)LEEL_VALUE_INIT;
 }
 

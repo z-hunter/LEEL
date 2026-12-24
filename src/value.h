@@ -15,6 +15,7 @@ typedef enum {
 
 typedef struct LeelString LeelString;
 struct LeelBlock;
+struct LeelBlockLease;
 
 typedef enum {
     LEEL_CODE_NONE = 0,
@@ -43,9 +44,11 @@ typedef struct {
         struct LeelBlock *block;
         LeelCode code;
     } as;
+    /* Stack-held Block aliases share a lease on their non-Root owner chain. */
+    struct LeelBlockLease *lease;
 } LeelValue;
 
-#define LEEL_VALUE_INIT { LEEL_VALUE_NONE, { 0 } }
+#define LEEL_VALUE_INIT { LEEL_VALUE_NONE, { 0 }, NULL }
 
 LeelValue leel_value_int(int64_t value);
 LeelValue leel_value_primitive_code(size_t primitive_index);
@@ -58,6 +61,8 @@ LeelValue leel_value_slot_operation_code(LeelCodeOp opcode, uint64_t owner_id,
 bool leel_value_string(const void *bytes, size_t length, LeelValue *out);
 /* Copy retains strings and Block controls; clear releases them and resets to NONE. */
 bool leel_value_copy(const LeelValue *source, LeelValue *out);
+bool leel_value_copy_for_stack(const LeelValue *source, LeelValue *out);
+bool leel_value_copy_for_slot(const LeelValue *source, LeelValue *out);
 void leel_value_clear(LeelValue *value);
 const unsigned char *leel_value_string_bytes(const LeelValue *value);
 size_t leel_value_string_length(const LeelValue *value);

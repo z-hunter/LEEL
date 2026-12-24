@@ -1,4 +1,5 @@
 #include "execute.h"
+#include "eval.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -111,9 +112,24 @@ static void test_failure_restores_only_input_suffix(void)
     leel_vm_destroy(&vm);
 }
 
+static void test_nested_inferred_execute_releases_owner_chain(void)
+{
+    static const char source[] = "{ { { { 1 } } } } execute execute execute execute drop";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "execute a four-level inferred Block chain");
+    check(vm.size == 0, "nested execution consumes its final scalar output");
+    check(vm.root.child_count == 0,
+          "owner leases release every anonymous Block after the final output is dropped");
+    leel_vm_destroy(&vm);
+}
+
 int main(void)
 {
     test_named_input_and_nested_call();
     test_failure_restores_only_input_suffix();
+    test_nested_inferred_execute_releases_owner_chain();
     return 0;
 }

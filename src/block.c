@@ -269,7 +269,7 @@ LeelBlockStatus leel_block_define(LeelBlock *block, const char *name, const Leel
     if (copy == NULL) {
         return LEEL_BLOCK_OUT_OF_MEMORY;
     }
-    if (!leel_value_copy(value, &retained)) {
+    if (!leel_value_copy_for_slot(value, &retained)) {
         free(copy);
         return LEEL_BLOCK_OUT_OF_MEMORY;
     }
@@ -308,7 +308,7 @@ LeelBlockStatus leel_block_append(LeelBlock *block, const LeelValue *value)
     if (status != LEEL_BLOCK_OK) {
         return status;
     }
-    if (block->numeric_count == SIZE_MAX || !leel_value_copy(value, &retained)) {
+    if (block->numeric_count == SIZE_MAX || !leel_value_copy_for_slot(value, &retained)) {
         return LEEL_BLOCK_OUT_OF_MEMORY;
     }
     if (!leel_storage_reserve(block->numeric, block->numeric_capacity,
@@ -429,7 +429,7 @@ LeelBlockStatus leel_block_write(LeelBlock *block, LeelBlockSlotRef slot,
             || value->type != destination->type) {
         return LEEL_BLOCK_TYPE_MISMATCH;
     }
-    if (!leel_value_copy(value, &replacement)) {
+    if (!leel_value_copy_for_slot(value, &replacement)) {
         return LEEL_BLOCK_OUT_OF_MEMORY;
     }
     /* Retain first so a string can safely be assigned from the same slot. */

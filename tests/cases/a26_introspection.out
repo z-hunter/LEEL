@@ -1,0 +1,23 @@
+stack: [int 5]
+Words:
+  dup: ( T -- T T )
+  drop: ( T -- )
+  swap: ( T U -- U T )
+  +: ( int int -- int )
+  -: ( int int -- int )
+  *: ( int int -- int )
+  /: ( int int -- int )
+  print: ( T -- )
+  .s: ( -- )
+  words: ( -- )
+  see: ( Block|Code -- )
+Root:
+  square: Block#2 ( int -- int )
+Block#2
+contract: ( int -- int )
+fields:
+body:
+  [1] Code{PRIMITIVE dup}
+  [2] Code{PRIMITIVE *}
+Code{PRIMITIVE dup}
+stack: [int 5]

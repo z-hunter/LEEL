@@ -69,7 +69,7 @@ static void test_table_and_type_effects(void)
     LeelVm vm;
     LeelValue string = LEEL_VALUE_INIT;
 
-    check(table != NULL && count == 8, "one table contains eight primitives");
+    check(table != NULL && count == 11, "one table contains eleven primitives");
     check(leel_primitive_find("swap") != NULL
               && leel_primitive_find("swap")->effect.inputs[0] == LEEL_PRIMITIVE_TYPE_T
               && leel_primitive_find("swap")->effect.inputs[1] == LEEL_PRIMITIVE_TYPE_U

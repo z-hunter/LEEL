@@ -1,9 +1,10 @@
 ---
 id: LEEL-6
 title: M5 — Интеграция и поставка
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-23T18:39:27Z'
+updated_date: '2026-12-24T00:55:07Z'
 labels: []
 milestone: m-5
 dependencies:
@@ -23,5 +24,11 @@ ordinal: 28000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Подзадача приёмки этапа завершена с проверяемыми свидетельствами.
+- [x] #1 Подзадача приёмки этапа завершена с проверяемыми свидетельствами.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+M5 принят: матрица, стресс-проверки, локальная поставка.
+<!-- SECTION:FINAL_SUMMARY:END -->
