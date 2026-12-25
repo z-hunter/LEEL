@@ -1,0 +1,7 @@
+A: { x: 11 ; child: { x } ; other: { x } ; } ;
+B: { x: 22 ; } ;
+'A.child 'B block.move drop
+B.child print
+move_other: ( -- Block ) { 'B A.other.move } ;
+move_other
+B.other print

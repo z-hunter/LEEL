@@ -35,6 +35,11 @@ static void test_contract_shape(void)
         token(LEEL_TOKEN_RPAREN, NULL, 1)
     };
     LeelContract contract = LEEL_CONTRACT_INIT;
+    LeelToken capital_string[] = {
+        token(LEEL_TOKEN_LPAREN, NULL, 1), token(LEEL_TOKEN_NAME, "String", 1),
+        token(LEEL_TOKEN_CONTRACT_SEPARATOR, NULL, 1),
+        token(LEEL_TOKEN_NAME, "string", 1), token(LEEL_TOKEN_RPAREN, NULL, 1)
+    };
     LeelContractError error = {0};
     size_t end = 0;
 
@@ -53,6 +58,13 @@ static void test_contract_shape(void)
           "preserve output types in order");
     leel_contract_clear(&contract);
     check(contract.inputs == NULL && contract.outputs == NULL, "clear owned contract data");
+    check(leel_contract_parse(capital_string,
+                              sizeof(capital_string) / sizeof(capital_string[0]), 0,
+                              NULL, &contract, &error) == LEEL_CONTRACT_PARSE_OK
+              && contract.inputs[0].type == LEEL_VALUE_STRING
+              && contract.outputs[0] == LEEL_VALUE_STRING,
+          "accept String as an alias for string in contract positions");
+    leel_contract_clear(&contract);
 }
 
 static void test_duplicate_name(void)

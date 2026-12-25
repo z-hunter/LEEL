@@ -1,0 +1,13 @@
+fast: { 1 + } ;
+5 fast print
+Tposition: ( Block -- Block ) { x: 0 ; step: ( -- ) { self.x 1 + -> self.x } ; self new initialize } ;
+p: { x: 10 ; } Tposition ;
+p.step
+p.x print
+'p see
+'fast see
+'p .s
+words
+1 0 /
+2 3 + print
+exit

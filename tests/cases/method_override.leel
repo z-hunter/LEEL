@@ -1,0 +1,12 @@
+target: { marker: 0 ; } ;
+custom: {
+    x: 7 ;
+    move: { self.x 100 + -> self.x } ;
+} ;
+custom.move
+custom.x print
+'custom 'target block.move drop
+target.custom.x print
+fallback: { x: 3 ; } ;
+'target fallback.move drop
+target.fallback.x print

@@ -50,9 +50,10 @@ static bool token_name(const LeelToken *token, const char *name)
 
 static bool parse_type(const LeelToken *token, LeelValueType *out)
 {
-    static const char *const names[] = { "int", "string", "Block", "Code" };
+    static const char *const names[] = { "int", "String", "string", "Block", "Code" };
     static const LeelValueType types[] = {
-        LEEL_VALUE_INT, LEEL_VALUE_STRING, LEEL_VALUE_BLOCK, LEEL_VALUE_CODE
+        LEEL_VALUE_INT, LEEL_VALUE_STRING, LEEL_VALUE_STRING,
+        LEEL_VALUE_BLOCK, LEEL_VALUE_CODE
     };
     size_t index;
     for (index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
@@ -298,6 +299,12 @@ static bool apply_primitive(LeelVm *vm, AbstractStack *stack,
         if (type == LEEL_PRIMITIVE_TYPE_INT && input[index].type != LEEL_VALUE_INT) {
             return analysis_error(vm, "primitive input type mismatch");
         }
+        if (type == LEEL_PRIMITIVE_TYPE_BLOCK && input[index].type != LEEL_VALUE_BLOCK) {
+            return analysis_error(vm, "primitive input requires a Block");
+        }
+        if (type == LEEL_PRIMITIVE_TYPE_STRING && input[index].type != LEEL_VALUE_STRING) {
+            return analysis_error(vm, "primitive input requires a String");
+        }
         if (type == LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE
                 && input[index].type != LEEL_VALUE_BLOCK
                 && input[index].type != LEEL_VALUE_CODE) {
@@ -318,6 +325,10 @@ static bool apply_primitive(LeelVm *vm, AbstractStack *stack,
         LeelPrimitiveType type = effect->outputs[index];
         if (type == LEEL_PRIMITIVE_TYPE_INT) {
             output.type = LEEL_VALUE_INT;
+        } else if (type == LEEL_PRIMITIVE_TYPE_BLOCK) {
+            output.type = LEEL_VALUE_BLOCK;
+        } else if (type == LEEL_PRIMITIVE_TYPE_STRING) {
+            output.type = LEEL_VALUE_STRING;
         } else if (type == LEEL_PRIMITIVE_TYPE_T || type == LEEL_PRIMITIVE_TYPE_U) {
             size_t variable = type == LEEL_PRIMITIVE_TYPE_T ? 0 : 1;
             if (!bound[variable]) {
@@ -355,6 +366,9 @@ static bool apply_contract(LeelVm *vm, AbstractStack *stack, const LeelContract 
 
 static bool analyze_block(LeelVm *vm, LeelBlock *block, const LeelContract *contract,
                           LeelAbstractEffect *inferred, unsigned depth);
+static bool transfer_body(LeelVm *vm, AbstractStack *stack,
+                          const LeelContract *contract, LeelBlock *block,
+                          unsigned depth);
 
 static bool transfer_code(LeelVm *vm, AbstractStack *stack,
                           const LeelContract *contract, const LeelCode *code,
@@ -380,6 +394,27 @@ static bool transfer_code(LeelVm *vm, AbstractStack *stack,
         }
         abstract = (LeelAbstractValue){ contract->inputs[(size_t)code->operand].type, 0 };
         return abstract_push(vm, stack, abstract);
+    case LEEL_CODE_READ_SELF:
+        return abstract_push(vm, stack, (LeelAbstractValue){ LEEL_VALUE_BLOCK, 0 });
+    case LEEL_CODE_READ_SELF_SLOT:
+    case LEEL_CODE_WRITE_SELF_SLOT:
+        if (leel_block_resolve_id(&vm->root, code->operand, &owner) != LEEL_BLOCK_OK) {
+            return analysis_error(vm, "self field template is no longer live");
+        }
+        slot = (LeelBlockSlotRef){ (LeelBlockSlotKind)code->slot_kind,
+                                   code->slot_index, owner->id };
+        if (leel_block_read(owner, slot, &target) != LEEL_BLOCK_OK) {
+            return analysis_error(vm, "self field template slot is invalid");
+        }
+        abstract = abstract_from_value(&target);
+        leel_value_clear(&target);
+        if (code->opcode == LEEL_CODE_READ_SELF_SLOT) return abstract_push(vm, stack, abstract);
+        if (stack->count == 0) return analysis_error(vm, "abstract stack underflow at self field write");
+        if (stack->values[stack->count - 1].type != abstract.type) {
+            return analysis_error(vm, "self field write type mismatch");
+        }
+        stack->count--;
+        return true;
     case LEEL_CODE_REF_PRIMITIVE:
         if (code->operand > (uint64_t)SIZE_MAX || (size_t)code->operand >= primitive_count) {
             return analysis_error(vm, "unknown primitive reference");
@@ -417,15 +452,35 @@ static bool transfer_code(LeelVm *vm, AbstractStack *stack,
         stack->count--;
         return true;
     case LEEL_CODE_CALL_SLOT:
+    case LEEL_CODE_CALL_METHOD:
+    case LEEL_CODE_CALL_STANDARD_METHOD:
+    case LEEL_CODE_CALL_IMPLICIT_METHOD:
         if (!resolve_code_slot(vm, code, &owner, &slot, &target)) return false;
         if (target.type != LEEL_VALUE_BLOCK || target.as.block == NULL
-                || !target.as.block->has_contract) {
+                || !leel_block_is_alive(target.as.block)) {
             leel_value_clear(&target);
-            return analysis_error(vm, "call target has no validated contract");
+            return analysis_error(vm, "call target is not a live Block");
         }
         {
             const LeelContract *callee = leel_block_contract(target.as.block);
-            bool ok = apply_contract(vm, stack, callee);
+            bool ok = true;
+            if (code->opcode == LEEL_CODE_CALL_IMPLICIT_METHOD) {
+                size_t input_count = callee != NULL ? callee->input_count : 0;
+                if (input_count == 0 || input_count > stack->count) {
+                    leel_value_clear(&target);
+                    return analysis_error(vm, "implicit method needs a receiver contract");
+                }
+                LeelAbstractValue receiver = stack->values[stack->count - 1];
+                memmove(&stack->values[stack->count - input_count + 1],
+                        &stack->values[stack->count - input_count],
+                        (input_count - 1) * sizeof(*stack->values));
+                stack->values[stack->count - input_count] = receiver;
+            }
+            if (callee != NULL) {
+                ok = apply_contract(vm, stack, callee);
+            } else {
+                ok = transfer_body(vm, stack, NULL, target.as.block, depth + 1);
+            }
             leel_value_clear(&target);
             return ok;
         }
@@ -459,6 +514,24 @@ static bool transfer_code(LeelVm *vm, AbstractStack *stack,
     }
 }
 
+static bool transfer_body(LeelVm *vm, AbstractStack *stack,
+                          const LeelContract *contract, LeelBlock *block,
+                          unsigned depth)
+{
+    size_t index;
+    if (depth > LEEL_MAX_EFFECT_DEPTH) {
+        return analysis_error(vm, "nested Block effect exceeds inference depth limit");
+    }
+    for (index = 0; index < block->numeric_count; index++) {
+        const LeelValue *value = &block->numeric[index];
+        bool ok = value->type == LEEL_VALUE_CODE
+            ? transfer_code(vm, stack, contract, &value->as.code, depth)
+            : abstract_push(vm, stack, abstract_from_value(value));
+        if (!ok) return false;
+    }
+    return true;
+}
+
 static bool analyze_block(LeelVm *vm, LeelBlock *block, const LeelContract *contract,
                           LeelAbstractEffect *inferred, unsigned depth)
 {
@@ -479,17 +552,7 @@ static bool analyze_block(LeelVm *vm, LeelBlock *block, const LeelContract *cont
             }
         }
     }
-    for (index = 0; ok && index < block->numeric_count; index++) {
-        const LeelValue *value = &block->numeric[index];
-        if (value->type == LEEL_VALUE_CODE) {
-            ok = transfer_code(vm, &stack, contract, &value->as.code, depth);
-        } else if (value->type == LEEL_VALUE_INT || value->type == LEEL_VALUE_STRING
-                   || value->type == LEEL_VALUE_BLOCK) {
-            ok = abstract_push(vm, &stack, abstract_from_value(value));
-        } else {
-            ok = analysis_error(vm, "unsupported value in Block body");
-        }
-    }
+    if (ok) ok = transfer_body(vm, &stack, contract, block, depth);
     if (ok && contract != NULL) {
         if (stack.count != contract->output_count) {
             ok = analysis_error(vm, "contract output count mismatch");

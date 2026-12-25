@@ -1,0 +1,2 @@
+"flat-source.leel" file-read compile
+5 square print

@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Dev.dir\projects.dat\LEEL\.codex-m6-review\CMakeFiles\f0b19fac114e72b09cd702b6ac9d8efe\Nightly.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="C:\Dev.dir\projects.dat\LEEL\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="C:\Dev.dir\projects.dat\LEEL\.codex-m6-review\CMakeFiles\Nightly" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{EDA29BEF-FABD-332B-9AB4-905CB88BF2D4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

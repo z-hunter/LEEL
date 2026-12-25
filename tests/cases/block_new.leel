@@ -1,0 +1,5 @@
+prototype: { x: 10 ; set: { 99 -> x } ; } ;
+copy: 'prototype block.new ;
+copy.set
+prototype.x print
+copy.x print

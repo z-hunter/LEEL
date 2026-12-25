@@ -4,6 +4,194 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct {
+    const LeelBlock *source;
+    LeelBlock *copy;
+} BlockCopy;
+
+static int compare_block_ids(const void *left, const void *right)
+{
+    const BlockCopy *a = (const BlockCopy *)left;
+    const BlockCopy *b = (const BlockCopy *)right;
+    return a->source->id < b->source->id ? -1 : a->source->id > b->source->id;
+}
+
+static LeelBlock *find_block_copy(const BlockCopy *copies, size_t count, uint64_t id)
+{
+    size_t low = 0;
+    size_t high = count;
+    while (low < high) {
+        size_t middle = low + (high - low) / 2;
+        if (copies[middle].source->id == id) return copies[middle].copy;
+        if (copies[middle].source->id < id) low = middle + 1;
+        else high = middle;
+    }
+    return NULL;
+}
+
+static bool copy_contract(const LeelContract *source, LeelContract *out)
+{
+    size_t index;
+    LeelContract copy = LEEL_CONTRACT_INIT;
+    if ((source->input_count != 0 && source->inputs == NULL)
+            || (source->output_count != 0 && source->outputs == NULL)) return false;
+    if (source->input_count != 0) {
+        if (source->input_count > SIZE_MAX / sizeof(*copy.inputs)) return false;
+        copy.inputs = (LeelContractInput *)calloc(source->input_count, sizeof(*copy.inputs));
+        if (copy.inputs == NULL) return false;
+        copy.input_count = copy.input_capacity = source->input_count;
+        for (index = 0; index < source->input_count; index++) {
+            copy.inputs[index].type = source->inputs[index].type;
+            if (source->inputs[index].name != NULL) {
+                size_t length = strlen(source->inputs[index].name);
+                copy.inputs[index].name = (char *)malloc(length + 1);
+                if (copy.inputs[index].name == NULL) goto fail;
+                memcpy(copy.inputs[index].name, source->inputs[index].name, length + 1);
+            }
+        }
+    }
+    if (source->output_count != 0) {
+        if (source->output_count > SIZE_MAX / sizeof(*copy.outputs)) goto fail;
+        copy.outputs = (LeelValueType *)malloc(source->output_count * sizeof(*copy.outputs));
+        if (copy.outputs == NULL) goto fail;
+        memcpy(copy.outputs, source->outputs, source->output_count * sizeof(*copy.outputs));
+        copy.output_count = copy.output_capacity = source->output_count;
+    }
+    *out = copy;
+    return true;
+
+fail:
+    leel_contract_clear(&copy);
+    return false;
+}
+
+static LeelBlockStatus copy_value_remapped(const LeelValue *source, const BlockCopy *copies,
+                                           size_t count, LeelValue *out)
+{
+    LeelValue value = *source;
+    if (source->type == LEEL_VALUE_BLOCK) {
+        if (source->as.block == NULL || !source->as.block->alive) {
+            return LEEL_BLOCK_INVALIDATED;
+        }
+        LeelBlock *mapped = find_block_copy(copies, count, source->as.block->id);
+        if (mapped != NULL) value.as.block = mapped;
+    } else if (source->type == LEEL_VALUE_CODE
+            && (source->as.code.opcode == LEEL_CODE_READ_SLOT
+                || source->as.code.opcode == LEEL_CODE_REF_SLOT
+                || source->as.code.opcode == LEEL_CODE_WRITE_SLOT
+                || source->as.code.opcode == LEEL_CODE_CALL_SLOT
+                || source->as.code.opcode == LEEL_CODE_CALL_METHOD
+                || source->as.code.opcode == LEEL_CODE_CALL_STANDARD_METHOD
+                || source->as.code.opcode == LEEL_CODE_CALL_IMPLICIT_METHOD
+                || source->as.code.opcode == LEEL_CODE_READ_SELF_SLOT
+                || source->as.code.opcode == LEEL_CODE_WRITE_SELF_SLOT)) {
+        /* These operations encode their lexical Block owner in operand. */
+        LeelBlock *mapped = find_block_copy(copies, count, source->as.code.operand);
+        if (mapped != NULL) value.as.code.operand = mapped->id;
+    }
+    return leel_value_copy_for_slot(&value, out) ? LEEL_BLOCK_OK : LEEL_BLOCK_OUT_OF_MEMORY;
+}
+
+LeelBlockStatus leel_block_clone(const LeelBlock *prototype, LeelBlock *owner, LeelValue *out)
+{
+    BlockCopy *copies = NULL;
+    size_t count = 0;
+    size_t capacity = 0;
+    size_t index;
+    void *grown;
+    LeelBlockStatus status;
+    LeelBlockStatus failure = LEEL_BLOCK_OUT_OF_MEMORY;
+
+    if (prototype == NULL || owner == NULL || out == NULL || out->type != LEEL_VALUE_NONE
+            || !prototype->alive || !owner->alive) return LEEL_BLOCK_INVALID_ARGUMENT;
+    {
+        const LeelBlock *ancestor;
+        for (ancestor = owner; ancestor != NULL; ancestor = ancestor->owner) {
+            if (ancestor == prototype) return LEEL_BLOCK_OWNERSHIP_CYCLE;
+        }
+    }
+    status = leel_block_create_child(owner, out);
+    if (status != LEEL_BLOCK_OK) return status;
+    if (!leel_storage_reserve(copies, capacity, 1, sizeof(*copies), &grown, &capacity)) goto fail;
+    copies = (BlockCopy *)grown;
+    copies[count++] = (BlockCopy){ prototype, out->as.block };
+    for (index = 0; index < count; index++) {
+        const LeelBlock *source = copies[index].source;
+        LeelBlock *copy = copies[index].copy;
+        size_t child_index;
+        for (child_index = 0; child_index < source->child_count; child_index++) {
+            LeelValue child = LEEL_VALUE_INIT;
+            if (count == SIZE_MAX
+                    || !leel_storage_reserve(copies, capacity, count + 1,
+                                             sizeof(*copies), &grown, &capacity)) goto fail;
+            copies = (BlockCopy *)grown;
+            status = leel_block_create_child(copy, &child);
+            if (status != LEEL_BLOCK_OK) goto fail;
+            child.as.block->owner_pinned = true;
+            copies[count++] = (BlockCopy){ source->children[child_index], child.as.block };
+            leel_value_clear(&child);
+        }
+    }
+    qsort(copies, count, sizeof(*copies), compare_block_ids);
+    for (index = 0; index < count; index++) {
+        const LeelBlock *source = copies[index].source;
+        LeelBlock *copy = copies[index].copy;
+        size_t item;
+        copy->numeric_code_sealed = source->numeric_code_sealed;
+        if (source->has_contract) {
+            if (!copy_contract(&source->contract, &copy->contract)) goto fail;
+            copy->has_contract = true;
+        }
+        for (item = 0; item < source->named_count; item++) {
+            const LeelNamedValue *named = &source->named[item];
+            size_t length = strlen(named->name);
+            char *name = (char *)malloc(length + 1);
+            LeelValue value = LEEL_VALUE_INIT;
+            size_t slot_capacity;
+            void *slot_grown;
+            if (name == NULL) goto fail;
+            memcpy(name, named->name, length + 1);
+            status = copy_value_remapped(&named->value, copies, count, &value);
+            if (status != LEEL_BLOCK_OK) {
+                free(name);
+                failure = status;
+                goto fail;
+            }
+            if (copy->named_count == SIZE_MAX
+                    || !leel_storage_reserve(copy->named, copy->named_capacity,
+                                             copy->named_count + 1, sizeof(*copy->named),
+                                             &slot_grown, &slot_capacity)) {
+                free(name);
+                leel_value_clear(&value);
+                goto fail;
+            }
+            copy->named = (LeelNamedValue *)slot_grown;
+            copy->named_capacity = slot_capacity;
+            copy->named[copy->named_count++] = (LeelNamedValue){
+                name, value, named->visible, named->previous_visible
+            };
+        }
+        for (item = 0; item < source->numeric_count; item++) {
+            LeelValue value = LEEL_VALUE_INIT;
+            status = copy_value_remapped(&source->numeric[item], copies, count, &value);
+            if (status != LEEL_BLOCK_OK) {
+                failure = status;
+                goto fail;
+            }
+            status = leel_block_append(copy, &value);
+            leel_value_clear(&value);
+            if (status != LEEL_BLOCK_OK) goto fail;
+        }
+    }
+    free(copies);
+    return LEEL_BLOCK_OK;
+
+fail:
+    free(copies);
+    leel_value_clear(out);
+    return failure;
+}
+
 static uint64_t next_block_id = 1;
 
 static void unlink_child(LeelBlock *child)
@@ -56,11 +244,31 @@ static void clear_payload(LeelBlock *block)
 static void invalidate(LeelBlock *root)
 {
     LeelBlock *block;
+    LeelBlock *parent;
+    bool descended;
 
     if (root == NULL || !root->alive) {
         return;
     }
     root->alive = false;
+    root->invalidating = true;
+    /* Mark every descendant before releasing any slot, so weak back-references cannot
+       recursively invalidate or free a node that this walk has yet to visit. */
+    block = root;
+    while (block != NULL) {
+        descended = false;
+        if (block->invalidation_index < block->child_count) {
+            LeelBlock *child = block->children[block->invalidation_index++];
+            child->alive = false;
+            child->invalidating = true;
+            descended = true;
+            block = child;
+        }
+        if (descended) continue;
+        parent = block->owner;
+        if (block == root) break;
+        block = parent;
+    }
     block = root;
     /* Destructive postorder avoids C recursion and invalidates children before releasing slots. */
     while (block != NULL) {
@@ -69,10 +277,14 @@ static void invalidate(LeelBlock *root)
             child->alive = false;
             block = child;
         } else {
-            LeelBlock *parent = block->owner;
+            LeelBlock *owner = block->owner;
             block->owner = NULL;
+            block->owner_pinned = false;
             clear_payload(block);
-            block = parent;
+            block->invalidating = false;
+            block->invalidation_index = 0;
+            if (block != root && !block->immortal && block->references == 0) free(block);
+            block = owner;
         }
     }
 }
@@ -98,6 +310,7 @@ void leel_block_destroy(LeelBlock *block)
     if (block == NULL || !block->alive) {
         return;
     }
+    block->owner_pinned = false;
     unlink_child(block);
     invalidate(block);
     if (!block->immortal && block->references == 0) {
@@ -156,7 +369,8 @@ void leel_block_release(LeelBlock *block)
         return;
     }
     block->references--;
-    if (!block->immortal && block->references == 0) {
+    if (!block->immortal && block->references == 0 && !block->owner_pinned
+            && !block->invalidating) {
         if (block->alive) {
             unlink_child(block);
             invalidate(block);
@@ -221,7 +435,6 @@ LeelBlockStatus leel_block_resolve_id(LeelBlock *root, uint64_t id, LeelBlock **
 static LeelBlockStatus validate_owner(const LeelBlock *block, const LeelValue *value)
 {
     LeelBlock *target;
-    const LeelBlock *ancestor;
 
     if (value->type != LEEL_VALUE_BLOCK) {
         return LEEL_BLOCK_OK;
@@ -230,21 +443,79 @@ static LeelBlockStatus validate_owner(const LeelBlock *block, const LeelValue *v
     if (target == NULL || !target->alive) {
         return LEEL_BLOCK_INVALIDATED;
     }
-    for (ancestor = block; ancestor != NULL; ancestor = ancestor->owner) {
-        if (ancestor == target) {
-            return LEEL_BLOCK_OWNERSHIP_CYCLE;
-        }
-    }
-    return target->owner == block ? LEEL_BLOCK_OK : LEEL_BLOCK_CROSS_OWNER;
+    return target == block ? LEEL_BLOCK_OWNERSHIP_CYCLE : LEEL_BLOCK_OK;
 }
 
-LeelBlockStatus leel_block_define(LeelBlock *block, const char *name, const LeelValue *value)
+LeelBlockStatus leel_block_move(LeelBlock *source, LeelBlock *target)
+{
+    LeelBlock *old_owner;
+    LeelBlockSlotRef source_slot = {0};
+    LeelValue source_value = LEEL_VALUE_INIT;
+    void *grown;
+    size_t capacity;
+    size_t index;
+    size_t name_matches = 0;
+    bool has_name = false;
+    LeelBlockStatus status;
+
+    if (source == NULL || target == NULL || source == target || !source->alive || !target->alive) {
+        return LEEL_BLOCK_INVALID_ARGUMENT;
+    }
+    if (source->immortal) return LEEL_BLOCK_READ_ONLY;
+    for (old_owner = target; old_owner != NULL; old_owner = old_owner->owner) {
+        if (old_owner == source) return LEEL_BLOCK_OWNERSHIP_CYCLE;
+    }
+    old_owner = source->owner;
+    if (old_owner == NULL) return LEEL_BLOCK_INVALID_ARGUMENT;
+    for (index = 0; index < old_owner->named_count; index++) {
+        if (old_owner->named[index].visible
+                && old_owner->named[index].value.type == LEEL_VALUE_BLOCK
+                && old_owner->named[index].value.as.block == source) {
+            source_slot = (LeelBlockSlotRef){ LEEL_BLOCK_SLOT_NAMED, index, old_owner->id };
+            name_matches++;
+        }
+    }
+    if (name_matches > 1) return LEEL_BLOCK_DUPLICATE_NAME;
+    has_name = name_matches == 1;
+    if (target == old_owner) {
+        if (!has_name) source->owner_pinned = true;
+        return LEEL_BLOCK_OK;
+    }
+    if (target->child_count == SIZE_MAX
+            || !leel_storage_reserve(target->children, target->child_capacity,
+                                     target->child_count + 1, sizeof(*target->children),
+                                     &grown, &capacity)) {
+        return LEEL_BLOCK_OUT_OF_MEMORY;
+    }
+    target->children = (LeelBlock **)grown;
+    target->child_capacity = capacity;
+    if (has_name) {
+        LeelBlockSlotRef collision;
+        const char *name = old_owner->named[source_slot.index].name;
+        if (leel_block_find_name(target, name, &collision) == LEEL_BLOCK_OK) {
+            return LEEL_BLOCK_DUPLICATE_NAME;
+        }
+        source_value = old_owner->named[source_slot.index].value;
+        status = leel_block_publish(target, name, &source_value);
+        if (status != LEEL_BLOCK_OK) return status;
+    }
+    unlink_child(source);
+    source->owner = target;
+    target->children[target->child_count++] = source;
+    if (has_name) old_owner->named[source_slot.index].visible = false;
+    source->owner_pinned = !has_name;
+    return LEEL_BLOCK_OK;
+}
+
+static LeelBlockStatus define_named(LeelBlock *block, const char *name,
+                                    const LeelValue *value, bool replace)
 {
     size_t length;
     char *copy;
     LeelValue retained = LEEL_VALUE_INIT;
     LeelBlockSlotRef existing;
     LeelBlockStatus status;
+    size_t previous_visible = SIZE_MAX;
     void *grown;
     size_t capacity;
 
@@ -258,9 +529,11 @@ LeelBlockStatus leel_block_define(LeelBlock *block, const char *name, const Leel
     if (status != LEEL_BLOCK_OK) {
         return status;
     }
-    if (leel_block_find_name(block, name, &existing) == LEEL_BLOCK_OK) {
+    status = leel_block_find_name(block, name, &existing);
+    if (status == LEEL_BLOCK_OK && !replace) {
         return LEEL_BLOCK_DUPLICATE_NAME;
     }
+    if (status == LEEL_BLOCK_OK) previous_visible = existing.index;
     length = strlen(name);
     if (length == SIZE_MAX) {
         return LEEL_BLOCK_OUT_OF_MEMORY;
@@ -283,11 +556,46 @@ LeelBlockStatus leel_block_define(LeelBlock *block, const char *name, const Leel
     }
     block->named = (LeelNamedValue *)grown;
     block->named_capacity = capacity;
-    /* Publish name and value together after all fallible work has succeeded. */
+    /* Retain and reserve first so a failed replacement leaves the old binding visible. */
     memcpy(copy, name, length + 1);
-    block->named[block->named_count].name = copy;
-    block->named[block->named_count].value = retained;
+    block->named[block->named_count] = (LeelNamedValue){ copy, retained, true, previous_visible };
+    if (previous_visible != SIZE_MAX) block->named[previous_visible].visible = false;
     block->named_count++;
+    return LEEL_BLOCK_OK;
+}
+
+LeelBlockStatus leel_block_define(LeelBlock *block, const char *name, const LeelValue *value)
+{
+    return define_named(block, name, value, false);
+}
+
+LeelBlockStatus leel_block_publish(LeelBlock *block, const char *name, const LeelValue *value)
+{
+    return define_named(block, name, value, true);
+}
+
+LeelBlockCheckpoint leel_block_checkpoint(const LeelBlock *block)
+{
+    return (LeelBlockCheckpoint){ block != NULL ? block->named_count : 0 };
+}
+
+LeelBlockStatus leel_block_rollback(LeelBlock *block, LeelBlockCheckpoint checkpoint)
+{
+    size_t index;
+
+    if (block == NULL || !block->alive || checkpoint.named_count > block->named_count) {
+        return LEEL_BLOCK_INVALID_ARGUMENT;
+    }
+    for (index = block->named_count; index > checkpoint.named_count; index--) {
+        LeelNamedValue *entry = &block->named[index - 1];
+        if (entry->previous_visible != SIZE_MAX) {
+            block->named[entry->previous_visible].visible = true;
+        }
+        free(entry->name);
+        leel_value_clear(&entry->value);
+        entry->visible = false;
+    }
+    block->named_count = checkpoint.named_count;
     return LEEL_BLOCK_OK;
 }
 
@@ -336,8 +644,10 @@ LeelBlockStatus leel_block_find_name(const LeelBlock *block, const char *name, L
     if (!block->alive) {
         return LEEL_BLOCK_INVALIDATED;
     }
-    for (index = 0; index < block->named_count; index++) {
-        if (strcmp(block->named[index].name, name) == 0) {
+    index = block->named_count;
+    while (index != 0) {
+        index--;
+        if (block->named[index].visible && strcmp(block->named[index].name, name) == 0) {
             out->kind = LEEL_BLOCK_SLOT_NAMED;
             out->index = index;
             out->owner_id = block->id;

@@ -11,13 +11,25 @@ Words:
   .s: ( -- )
   words: ( -- )
   see: ( Block|Code -- )
+  move-block: ( Block Block -- Block )
+  new-block: ( Block -- Block )
+  initialize-block: ( Block Block -- Block )
+  file-read: ( String -- String )
+  compile: ( String -- )
+  build-block: ( String -- Block )
 Root:
-  square: Block#2 ( int -- int )
-Block#2
+  inc: Block#3 ( int -- int )
+  twice: Block#4 ( int -- int )
+  initialize: Block#5 ( Block Block -- Block )
+  block: Block#6 (no contract)
+  new: Block#10 ( Block -- Block )
+  import: Block#11 ( string -- Block )
+  square: Block#13 ( int -- int )
+Block#13
 contract: ( int -- int )
 fields:
 body:
   [1] Code{PRIMITIVE dup}
-  [2] Code{PRIMITIVE *}
+  [2] Code{PRIMITIVE +}
 Code{PRIMITIVE dup}
 stack: [int 5]

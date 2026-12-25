@@ -68,6 +68,14 @@ LeelValue leel_value_execute_code(void)
     return result;
 }
 
+LeelValue leel_value_self_code(void)
+{
+    LeelValue result = LEEL_VALUE_INIT;
+    result.type = LEEL_VALUE_CODE;
+    result.as.code.opcode = LEEL_CODE_READ_SELF;
+    return result;
+}
+
 LeelValue leel_value_slot_code(uint64_t owner_id, uint8_t slot_kind, size_t slot_index)
 {
     return leel_value_slot_operation_code(LEEL_CODE_READ_SLOT, owner_id, slot_kind, slot_index);

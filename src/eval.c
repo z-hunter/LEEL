@@ -133,17 +133,31 @@ static bool find_named_slot_span(LeelBlock *block, const LeelToken *name,
                                  LeelBlockSlotRef *slot)
 {
     size_t index;
-    for (index = 0; index < block->named_count; index++) {
-        const char *stored = block->named[index].name;
-        if (strlen(stored) == name->length
+    for (index = block->named_count; index > 0; index--) {
+        const char *stored = block->named[index - 1].name;
+        if (block->named[index - 1].visible && strlen(stored) == name->length
                 && memcmp(stored, name->source, name->length) == 0) {
             if (slot != NULL) {
-                *slot = (LeelBlockSlotRef){ LEEL_BLOCK_SLOT_NAMED, index, block->id };
+                *slot = (LeelBlockSlotRef){ LEEL_BLOCK_SLOT_NAMED, index - 1, block->id };
             }
             return true;
         }
     }
     return false;
+}
+
+static LeelBlock *standard_block_methods(LeelVm *vm)
+{
+    LeelBlockSlotRef slot;
+    LeelValue value = LEEL_VALUE_INIT;
+    LeelBlock *methods = NULL;
+    if (leel_block_find_name(&vm->root, "block", &slot) == LEEL_BLOCK_OK
+            && leel_block_read(&vm->root, slot, &value) == LEEL_BLOCK_OK
+            && value.type == LEEL_VALUE_BLOCK && leel_block_is_alive(value.as.block)) {
+        methods = value.as.block;
+    }
+    leel_value_clear(&value);
+    return methods;
 }
 
 static NameResolution resolve_name(LeelBlock *scope, const LeelToken *name,
@@ -175,6 +189,9 @@ static NameResolution resolve_name(LeelBlock *scope, const LeelToken *name,
 typedef struct {
     LeelBlock *owner;
     LeelBlockSlotRef slot;
+    LeelBlock *receiver;
+    LeelBlockSlotRef receiver_slot;
+    bool implicit_method;
 } ResolvedPath;
 
 typedef struct {
@@ -278,6 +295,22 @@ static bool resolve_path(Parser *parser, LeelBlock *scope, const BlockedName *bl
                 ? LEEL_BLOCK_OK : LEEL_BLOCK_NOT_FOUND;
         }
         if (status != LEEL_BLOCK_OK) {
+            LeelBlock *methods;
+            LeelBlockSlotRef method_slot;
+            bool final_name = !step.numeric && (step.next >= parser->count
+                || (parser->tokens[step.next].type != LEEL_TOKEN_DOT
+                    && parser->tokens[step.next].type != LEEL_TOKEN_LBRACKET));
+            if (final_name && (methods = standard_block_methods(parser->vm)) != NULL
+                    && find_named_slot_span(methods, step.component, &method_slot)) {
+                out->owner = methods;
+                out->slot = method_slot;
+                out->receiver = next;
+                out->receiver_slot = slot;
+                out->implicit_method = true;
+                *end = step.next;
+                leel_value_clear(&container);
+                return true;
+            }
             leel_value_clear(&container);
             fail_block_status(parser, step.numeric ? step.operator : step.component, status);
             return false;
@@ -288,6 +321,9 @@ static bool resolve_path(Parser *parser, LeelBlock *scope, const BlockedName *bl
     }
     out->owner = owner;
     out->slot = slot;
+    out->receiver = NULL;
+    out->receiver_slot = (LeelBlockSlotRef){0};
+    out->implicit_method = false;
     *end = position;
     return true;
 }
@@ -318,15 +354,9 @@ static bool skip_path_syntax(Parser *parser, size_t *position)
     return true;
 }
 
-static bool own_name_exists(LeelBlock *block, const LeelToken *name)
-{
-    LeelBlockSlotRef slot;
-    return find_named_slot_span(block, name, &slot);
-}
-
 static bool reserved_root_name(const LeelToken *name)
 {
-    static const char *const reserved[] = { "exit", "execute", "words", "see" };
+    static const char *const reserved[] = { "Root", "exit", "execute", "words", "see" };
     size_t index;
     size_t count;
     const LeelPrimitive *table = leel_primitive_table(&count);
@@ -343,6 +373,12 @@ static bool reserved_root_name(const LeelToken *name)
         }
     }
     return false;
+}
+
+static bool own_name_exists(LeelBlock *block, const LeelToken *name)
+{
+    LeelBlockSlotRef slot;
+    return find_named_slot_span(block, name, &slot);
 }
 
 static LeelLexStatus validate_block(Parser *parser, unsigned depth);
@@ -582,7 +618,8 @@ static void fail_block_status(Parser *parser, const LeelToken *token,
 }
 
 static bool read_path_value(Parser *parser, LeelBlock *scope, const BlockedName *blocked,
-                            size_t start, size_t *end, bool reference, LeelValue *out)
+                            size_t start, size_t *end, bool reference, LeelValue *out,
+                            LeelBlock **receiver, bool *implicit_method)
 {
     ResolvedPath path;
     LeelBlockStatus status;
@@ -610,6 +647,8 @@ static bool read_path_value(Parser *parser, LeelBlock *scope, const BlockedName 
     if (!resolve_path(parser, scope, blocked, start, end, &path)) {
         return false;
     }
+    if (receiver != NULL) *receiver = path.implicit_method ? path.receiver : path.owner;
+    if (implicit_method != NULL) *implicit_method = path.implicit_method;
     status = leel_block_read(path.owner, path.slot, out);
     if (status != LEEL_BLOCK_OK) {
         fail_block_status(parser, &parser->tokens[start], status);
@@ -624,13 +663,28 @@ static bool read_path_value(Parser *parser, LeelBlock *scope, const BlockedName 
     return true;
 }
 
+static bool execute_or_push(LeelVm *vm, FILE *output, LeelValue *value,
+                            LeelBlock *receiver, bool implicit_method)
+{
+    bool standard = receiver != NULL && receiver == standard_block_methods(vm);
+    bool ok = value->type == LEEL_VALUE_BLOCK
+        ? (implicit_method ? leel_execute_implicit_method(vm, value->as.block, receiver, output)
+                    : standard ? leel_execute_standard_method(vm, value->as.block, output)
+                    : receiver == NULL ? leel_execute_block(vm, value->as.block, output)
+                                       : leel_execute_method(vm, value->as.block, receiver, output))
+        : leel_vm_push(vm, value);
+    leel_value_clear(value);
+    return ok;
+}
+
 static bool eval_rhs(Parser *parser, LeelBlock *owner, const BlockedName *blocked,
-                     size_t start, size_t end, unsigned depth, bool nested,
+                     size_t start, size_t end, unsigned depth,
                      const LocalScope *locals,
                      LeelValue *result)
 {
     size_t initial_size = parser->vm->size;
     size_t previous_base;
+    LeelBlock *previous_owner;
     size_t index = start;
     LeelDiagnostic saved = {0};
     bool ok = true;
@@ -638,6 +692,8 @@ static bool eval_rhs(Parser *parser, LeelBlock *owner, const BlockedName *blocke
     if (!leel_vm_enter_frame(parser->vm, 0, &previous_base)) {
         return false;
     }
+    previous_owner = parser->vm->construction_owner;
+    parser->vm->construction_owner = owner;
     while (index < end && ok) {
         LeelToken *token = &parser->tokens[index];
         const LeelPrimitive *primitive;
@@ -674,7 +730,8 @@ static bool eval_rhs(Parser *parser, LeelBlock *owner, const BlockedName *blocke
                 ok = false;
                 break;
             }
-            if (!read_path_value(parser, owner, blocked, index + 1, &path_end, true, &value)) {
+            if (!read_path_value(parser, owner, blocked, index + 1, &path_end, true,
+                                 &value, NULL, NULL)) {
                 ok = false;
                 break;
             }
@@ -704,12 +761,14 @@ static bool eval_rhs(Parser *parser, LeelBlock *owner, const BlockedName *blocke
                     ok = false;
                     break;
                 }
-                if (!read_path_value(parser, owner, blocked, index, &path_end, false, &value)) {
+                LeelBlock *receiver;
+                bool implicit_method;
+                if (!read_path_value(parser, owner, blocked, index, &path_end, false,
+                                     &value, &receiver, &implicit_method)) {
                     ok = false;
                     break;
                 }
-                ok = leel_vm_push(parser->vm, &value);
-                leel_value_clear(&value);
+                ok = execute_or_push(parser->vm, parser->output, &value, receiver, implicit_method);
                 index = path_end;
                 continue;
             }
@@ -752,35 +811,21 @@ static bool eval_rhs(Parser *parser, LeelBlock *owner, const BlockedName *blocke
                     ok = false;
                     break;
                 }
-                if (value.type == LEEL_VALUE_BLOCK && value.as.block->has_contract) {
-                    if (nested) {
-                        leel_value_clear(&value);
-                        parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
-                                     "contracted calls are not allowed in nested definitions");
-                        ok = false;
-                        break;
-                    }
-                    if (!leel_execute_block(parser->vm, value.as.block, parser->output)) {
-                        leel_value_clear(&value);
-                        ok = false;
-                        break;
-                    }
-                    leel_value_clear(&value);
+                if (value.type == LEEL_VALUE_BLOCK) {
+                    ok = execute_or_push(parser->vm, parser->output, &value, NULL, false);
+                    if (!ok) break;
                     index++;
                     continue;
                 }
-                ok = leel_vm_push(parser->vm, &value);
-                leel_value_clear(&value);
+                ok = execute_or_push(parser->vm, parser->output, &value, NULL, false);
                 index++;
                 continue;
             }
         }
         primitive = primitive_token(token);
-        if (primitive == NULL || (nested && !pure_primitive(primitive))) {
+        if (primitive == NULL) {
             parser_error(parser, token,
-                         primitive != NULL ? LEEL_ERROR_INVALID_ARGUMENT : LEEL_ERROR_UNKNOWN_PRIMITIVE,
-                         primitive != NULL ? "side effects are not allowed in a definition right-hand side"
-                                           : "unknown name");
+                         LEEL_ERROR_UNKNOWN_PRIMITIVE, "unknown name");
             ok = false;
             break;
         }
@@ -808,6 +853,7 @@ static bool eval_rhs(Parser *parser, LeelBlock *owner, const BlockedName *blocke
     if (!leel_vm_leave_frame(parser->vm, previous_base)) {
         ok = false;
     }
+    parser->vm->construction_owner = previous_owner;
     if (!ok && saved.category != LEEL_ERROR_NONE) {
         leel_vm_set_position(parser->vm, saved.line, saved.column);
         leel_vm_set_diagnostic(parser->vm, saved.category, saved.message);
@@ -836,7 +882,7 @@ static bool publish_definition(Parser *parser, LeelBlock *owner, const LeelToken
     }
     memcpy(copy, name->source, name->length);
     copy[name->length] = 0;
-    status = leel_block_define(owner, copy, result);
+    status = leel_block_publish(owner, copy, result);
     free(copy);
     leel_value_clear(result);
     if (status != LEEL_BLOCK_OK) {
@@ -862,7 +908,8 @@ static bool eval_declaration(Parser *parser, LeelBlock *owner,
                      "built-in names and exit are reserved in Root");
         return false;
     }
-    if (own_name_exists(owner, name)) {
+    /* Nested parameter/data Blocks require unique field names during construction. */
+    if (depth != 0 && own_name_exists(owner, name)) {
         parser_error(parser, name, LEEL_ERROR_INVALID_ARGUMENT, "duplicate definition");
         return false;
     }
@@ -933,8 +980,7 @@ static bool eval_declaration(Parser *parser, LeelBlock *owner,
         parser_error(parser, name, LEEL_ERROR_INVALID_ARGUMENT, "definition has no semicolon");
         return false;
     }
-    if (!eval_rhs(parser, owner, &pending, start, end, depth,
-                  owner != &parser->vm->root, locals, &result)) {
+    if (!eval_rhs(parser, owner, &pending, start, end, depth, locals, &result)) {
         return false;
     }
     if (!publish_definition(parser, owner, name, &result)) {
@@ -1006,6 +1052,15 @@ static bool compile_block_name(Parser *parser, LeelBlock *block,
         parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT, "exit is not allowed inside a Block");
         return false;
     }
+    if (token_is_name(token, "self")) {
+        code = leel_value_self_code();
+        status = leel_block_append(block, &code);
+        if (status != LEEL_BLOCK_OK) {
+            fail_block_status(parser, token, status);
+            return false;
+        }
+        return true;
+    }
     if (allow_locals && contract_input_index(locals, token, &local_index)) {
         code = leel_value_local_code(local_index);
         status = leel_block_append(block, &code);
@@ -1029,7 +1084,6 @@ static bool compile_block_name(Parser *parser, LeelBlock *block,
             return false;
         }
         code = value.type == LEEL_VALUE_BLOCK && value.as.block != NULL
-                && value.as.block->has_contract
             ? leel_value_slot_operation_code(LEEL_CODE_CALL_SLOT, slot.owner_id,
                                              (uint8_t)slot.kind, slot.index)
             : leel_value_slot_code(slot.owner_id, (uint8_t)slot.kind, slot.index);
@@ -1060,10 +1114,46 @@ static bool compile_path_instruction(Parser *parser, LeelBlock *block,
 {
     ResolvedPath path;
     LeelValue target = LEEL_VALUE_INIT;
-    LeelBlockStatus status;
     LeelValue code;
+    LeelBlockStatus status;
     size_t local_index;
 
+    if (token_is_name(&parser->tokens[start], "self")) {
+        LeelBlock *template = block->owner;
+        LeelBlockSlotRef self_slot;
+        LeelValue expected = LEEL_VALUE_INIT;
+        if (start + 2 >= parser->count || parser->tokens[start + 1].type != LEEL_TOKEN_DOT
+                || parser->tokens[start + 2].type != LEEL_TOKEN_NAME || template == NULL
+                || !find_named_slot_span(template, &parser->tokens[start + 2], &self_slot)) {
+            parser_error(parser, &parser->tokens[start], LEEL_ERROR_INVALID_ARGUMENT,
+                         "self field is not defined on the method template");
+            return false;
+        }
+        status = leel_block_read(template, self_slot, &expected);
+        if (status != LEEL_BLOCK_OK) {
+            fail_block_status(parser, &parser->tokens[start + 2], status);
+            return false;
+        }
+        if (opcode == LEEL_CODE_WRITE_SLOT
+                && (expected.type != LEEL_VALUE_INT && expected.type != LEEL_VALUE_STRING)) {
+            leel_value_clear(&expected);
+            parser_error(parser, &parser->tokens[start + 2], LEEL_ERROR_TYPE,
+                         "self write target must be an int or string field");
+            return false;
+        }
+        leel_value_clear(&expected);
+        code = leel_value_slot_operation_code(
+            opcode == LEEL_CODE_WRITE_SLOT ? LEEL_CODE_WRITE_SELF_SLOT
+                                           : LEEL_CODE_READ_SELF_SLOT,
+            template->id, (uint8_t)self_slot.kind, self_slot.index);
+        status = leel_block_append(block, &code);
+        if (status != LEEL_BLOCK_OK) {
+            fail_block_status(parser, &parser->tokens[start], status);
+            return false;
+        }
+        *end = start + 3;
+        return true;
+    }
     if (opcode == LEEL_CODE_REF_SLOT && start < parser->count
             && parser->tokens[start].type == LEEL_TOKEN_NAME
             && (start + 1 == parser->count
@@ -1152,6 +1242,21 @@ static bool compile_path_instruction(Parser *parser, LeelBlock *block,
             leel_value_clear(&target);
             parser_error(parser, &parser->tokens[start], LEEL_ERROR_INVALID_ARGUMENT,
                          "numeric code is immutable");
+            return false;
+        }
+    }
+    if (opcode == LEEL_CODE_READ_SLOT && target.type == LEEL_VALUE_BLOCK) {
+        opcode = path.implicit_method ? LEEL_CODE_CALL_IMPLICIT_METHOD
+            : path.owner == standard_block_methods(parser->vm)
+            ? LEEL_CODE_CALL_STANDARD_METHOD : LEEL_CODE_CALL_METHOD;
+    }
+    if (path.implicit_method && opcode == LEEL_CODE_CALL_IMPLICIT_METHOD) {
+        LeelValue receiver = leel_value_slot_operation_code(LEEL_CODE_REF_SLOT,
+            path.receiver_slot.owner_id, (uint8_t)path.receiver_slot.kind,
+            path.receiver_slot.index);
+        status = leel_block_append(block, &receiver);
+        if (status != LEEL_BLOCK_OK) {
+            fail_block_status(parser, &parser->tokens[start], status);
             return false;
         }
     }
@@ -1404,7 +1509,7 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
             LeelValue value = LEEL_VALUE_INIT;
             size_t end;
             if (!read_path_value(&parser, &vm->root, NULL, parser.position + 1,
-                                 &end, true, &value)) {
+                                 &end, true, &value, NULL, NULL)) {
                 status = LEEL_EVAL_ERROR;
                 break;
             }
@@ -1459,18 +1564,18 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
                     && (parser.tokens[parser.position + 1].type == LEEL_TOKEN_DOT
                         || parser.tokens[parser.position + 1].type == LEEL_TOKEN_LBRACKET)) {
                 LeelValue value = LEEL_VALUE_INIT;
+                LeelBlock *receiver;
+                bool implicit_method;
                 size_t end;
                 if (!read_path_value(&parser, &vm->root, NULL, parser.position,
-                                     &end, false, &value)) {
+                                     &end, false, &value, &receiver, &implicit_method)) {
                     status = LEEL_EVAL_ERROR;
                     break;
                 }
-                if (!leel_vm_push(vm, &value)) {
-                    leel_value_clear(&value);
+                if (!execute_or_push(vm, output, &value, receiver, implicit_method)) {
                     status = LEEL_EVAL_ERROR;
                     break;
                 }
-                leel_value_clear(&value);
                 parser.position = end;
                 continue;
             }
@@ -1491,22 +1596,10 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
                     status = LEEL_EVAL_ERROR;
                     break;
                 }
-                if (value.type == LEEL_VALUE_BLOCK && value.as.block->has_contract) {
-                    if (!leel_execute_block(vm, value.as.block, output)) {
-                        leel_value_clear(&value);
-                        status = LEEL_EVAL_ERROR;
-                        break;
-                    }
-                    leel_value_clear(&value);
-                    parser.position++;
-                    continue;
-                }
-                if (!leel_vm_push(vm, &value)) {
-                    leel_value_clear(&value);
+                if (!execute_or_push(vm, output, &value, NULL, false)) {
                     status = LEEL_EVAL_ERROR;
                     break;
                 }
-                leel_value_clear(&value);
                 parser.position++;
                 continue;
             }
@@ -1525,6 +1618,139 @@ LeelEvalStatus leel_eval_unit(LeelVm *vm, const void *source, size_t length,
     }
     clear_tokens(&tokens);
     return parser.position == parser.count ? LEEL_EVAL_OK : status;
+}
+
+static LeelEvalStatus compile_source_impl(LeelVm *vm, const void *source, size_t length, FILE *output)
+{
+    TokenList tokens = {0};
+    Parser parser;
+    LeelBlockCheckpoint checkpoint;
+    LeelEvalStatus status;
+    if (vm == NULL || output == NULL || (source == NULL && length != 0)) return LEEL_EVAL_ERROR;
+    leel_vm_set_diagnostic(vm, LEEL_ERROR_NONE, "");
+    leel_vm_set_context(vm, NULL, 0);
+    status = lex_unit(vm, source, length, &tokens);
+    if (status != LEEL_EVAL_OK) {
+        clear_tokens(&tokens);
+        return status;
+    }
+    parser = (Parser){ tokens.tokens, tokens.count, 0, vm, output };
+    while (parser.position < parser.count) {
+        LeelToken *token = &parser.tokens[parser.position];
+        if (token->type != LEEL_TOKEN_NAME || parser.position + 1 >= parser.count
+                || parser.tokens[parser.position + 1].type != LEEL_TOKEN_COLON) {
+            parser_error(&parser, token, LEEL_ERROR_INVALID_ARGUMENT,
+                         "compile accepts only top-level declarations");
+            status = LEEL_EVAL_ERROR;
+            goto done;
+        }
+        if (validate_declaration(&parser, 0) != LEEL_LEX_TOKEN) {
+            status = LEEL_EVAL_ERROR;
+            goto done;
+        }
+    }
+    checkpoint = leel_block_checkpoint(&vm->root);
+    parser.position = 0;
+    status = LEEL_EVAL_OK;
+    while (parser.position < parser.count) {
+        if (!eval_declaration(&parser, &vm->root, NULL, 0, NULL)) {
+            status = LEEL_EVAL_ERROR;
+            (void)leel_block_rollback(&vm->root, checkpoint);
+            break;
+        }
+    }
+done:
+    clear_tokens(&tokens);
+    return status;
+}
+
+static LeelEvalStatus import_source_impl(LeelVm *vm, const void *source, size_t length,
+                                         FILE *output, LeelValue *result)
+{
+    TokenList tokens = {0};
+    Parser parser;
+    LeelEvalStatus status;
+    void *grown;
+    size_t capacity;
+    if (vm == NULL || output == NULL || result == NULL || result->type != LEEL_VALUE_NONE
+            || (source == NULL && length != 0)) return LEEL_EVAL_ERROR;
+    leel_vm_set_diagnostic(vm, LEEL_ERROR_NONE, "");
+    leel_vm_set_context(vm, NULL, 0);
+    status = lex_unit(vm, source, length, &tokens);
+    if (status != LEEL_EVAL_OK) {
+        clear_tokens(&tokens);
+        return status;
+    }
+    if (tokens.count > SIZE_MAX - 2
+            || !leel_storage_reserve(tokens.tokens, tokens.capacity, tokens.count + 2,
+                                     sizeof(*tokens.tokens), &grown, &capacity)) {
+        clear_tokens(&tokens);
+        leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
+                               "unable to add import Block boundaries");
+        return LEEL_EVAL_ERROR;
+    }
+    tokens.tokens = (LeelToken *)grown;
+    tokens.capacity = capacity;
+    memmove(tokens.tokens + 1, tokens.tokens, tokens.count * sizeof(*tokens.tokens));
+    tokens.tokens[0] = (LeelToken){ .type = LEEL_TOKEN_LBRACE, .line = 1, .column = 1 };
+    tokens.count++;
+    tokens.tokens[tokens.count] = (LeelToken){
+        .type = LEEL_TOKEN_RBRACE,
+        .line = tokens.count == 1 ? 1 : tokens.tokens[tokens.count - 1].line,
+        .column = tokens.count == 1 ? 1 : tokens.tokens[tokens.count - 1].column
+    };
+    tokens.count++;
+    parser = (Parser){ tokens.tokens, tokens.count, 0, vm, output };
+    if (validate_block(&parser, 1) != LEEL_LEX_TOKEN) {
+        clear_tokens(&tokens);
+        return LEEL_EVAL_ERROR;
+    }
+    if (parser.position != parser.count) {
+        const LeelToken *unexpected = &parser.tokens[parser.position - 1];
+        parser_error(&parser, unexpected, LEEL_ERROR_INVALID_ARGUMENT,
+                     "unexpected token after imported Block");
+        clear_tokens(&tokens);
+        return LEEL_EVAL_ERROR;
+    }
+    parser.position = 0;
+    if (build_block(&parser, vm->construction_owner, NULL, 1, NULL, false, result) != LEEL_BLOCK_OK) {
+        clear_tokens(&tokens);
+        return LEEL_EVAL_ERROR;
+    }
+    clear_tokens(&tokens);
+    return LEEL_EVAL_OK;
+}
+
+static bool enter_loader(LeelVm *vm)
+{
+    if (vm->loader_depth >= 64) {
+        leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                               "nested source loading limit exceeded");
+        return false;
+    }
+    vm->loader_depth++;
+    return true;
+}
+
+LeelEvalStatus leel_compile_source(LeelVm *vm, const void *source, size_t length, FILE *output)
+{
+    LeelEvalStatus status;
+    if (vm == NULL) return LEEL_EVAL_ERROR;
+    if (!enter_loader(vm)) return LEEL_EVAL_ERROR;
+    status = compile_source_impl(vm, source, length, output);
+    vm->loader_depth--;
+    return status;
+}
+
+LeelEvalStatus leel_import_source(LeelVm *vm, const void *source, size_t length,
+                                  FILE *output, LeelValue *result)
+{
+    LeelEvalStatus status;
+    if (vm == NULL) return LEEL_EVAL_ERROR;
+    if (!enter_loader(vm)) return LEEL_EVAL_ERROR;
+    status = import_source_impl(vm, source, length, output, result);
+    vm->loader_depth--;
+    return status;
 }
 
 static bool append_input(InputBuffer *buffer, unsigned char byte)

@@ -148,7 +148,7 @@ static void test_call_depth_limit(void)
 
 static void test_repeated_failed_construction_cleanup(void)
 {
-    static const char source[] = "bad: { child: { 1 } ; child: { 2 } ; } ;";
+    static const char source[] = "bad: { child: 1 2 ; } ;";
     size_t index;
     LeelVm vm;
 

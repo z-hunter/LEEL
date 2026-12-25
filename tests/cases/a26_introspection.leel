@@ -1,4 +1,5 @@
 square: ( int -- int ) { dup * } ;
+square: ( int -- int ) { dup + } ;
 5
 .s
 words

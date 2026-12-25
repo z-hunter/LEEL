@@ -74,6 +74,8 @@ void leel_vm_init(LeelVm *vm)
     if (status != LEEL_BLOCK_OK) {
         vm->diagnostic.category = LEEL_ERROR_OUT_OF_MEMORY;
         vm->diagnostic.message = "unable to initialize Root";
+    } else {
+        vm->construction_owner = &vm->root;
     }
 }
 

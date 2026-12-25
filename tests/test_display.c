@@ -106,6 +106,12 @@ static void test_words_and_block_see(void)
                    "  .s: ( -- )\n"
                    "  words: ( -- )\n"
                    "  see: ( Block|Code -- )\n"
+                   "  move-block: ( Block Block -- Block )\n"
+                   "  new-block: ( Block -- Block )\n"
+                   "  initialize-block: ( Block Block -- Block )\n"
+                   "  file-read: ( String -- String )\n"
+                   "  compile: ( String -- )\n"
+                   "  build-block: ( String -- Block )\n"
                    "Root:\n  answer: int 42\n  square: Block#%lu ( int -- int )\n",
                    (unsigned long)block_id);
     check_output(stream, expected);

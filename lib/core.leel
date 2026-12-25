@@ -1,3 +1,15 @@
 square: ( int -- int ) { dup * } ;
 inc: ( int -- int ) { 1 + } ;
 twice: ( int -- int ) { dup + } ;
+
+initialize: ( Block Block -- Block ) { initialize-block } ;
+
+block: {
+    move: ( Block Block -- Block ) { move-block } ;
+    new: ( Block -- Block ) { new-block } ;
+    initialize: ( Block Block -- Block ) { swap initialize-block } ;
+} ;
+
+new: ( Block -- Block ) { block.new } ;
+
+import: ( String -- Block ) { file-read build-block } ;

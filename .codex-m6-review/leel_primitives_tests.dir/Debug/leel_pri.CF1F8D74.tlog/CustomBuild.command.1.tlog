@@ -1,0 +1,10 @@
+^C:\DEV.DIR\PROJECTS.DAT\LEEL\CMAKELISTS.TXT
+setlocal
+C:\Dev.dir\CMake\bin\cmake.exe -SC:/Dev.dir/projects.dat/LEEL -BC:/Dev.dir/projects.dat/LEEL/.codex-m6-review --check-stamp-file C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

@@ -1,0 +1,1 @@
+square: ( int -- int ) { dup * } ;

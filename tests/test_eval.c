@@ -1,4 +1,6 @@
 #include "eval.h"
+#include "execute.h"
+#include "primitives.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -116,30 +118,31 @@ static void test_no_nested_named_input_capture(void)
     leel_vm_destroy(&vm);
 }
 
-static void test_qualified_contract_path_is_a_read(void)
+static void test_qualified_contract_path_calls_words(void)
 {
     static const char source[] =
         "box: { inc: ( int -- int ) { 1 + } ; } ; "
-        "reader: { box.inc } ; box.inc";
+        "reader: ( int -- int ) { box.inc } ; answer: 5 box.inc ; 5 box.inc answer";
     LeelVm vm;
     LeelBlock *box;
     LeelBlock *reader;
 
     leel_vm_init(&vm);
     check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
-          "read a contracted word through a qualified path");
-    check(vm.root.named_count == 2, "publish the data and reader Blocks");
+          "call a contracted word through a qualified path");
+    check(vm.root.named_count == 3, "publish the data, reader, and RHS result");
     box = vm.root.named[0].value.as.block;
     reader = vm.root.named[1].value.as.block;
     check(box->named_count == 1 && box->named[0].value.type == LEEL_VALUE_BLOCK
               && box->named[0].value.as.block->has_contract,
           "nested callable remains a contracted Block value");
     check(reader->numeric_count == 1 && reader->numeric[0].type == LEEL_VALUE_CODE
-              && reader->numeric[0].as.code.opcode == LEEL_CODE_READ_SLOT,
-          "qualified contracted path lowers to READ_SLOT");
-    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_BLOCK
-              && vm.values[0].as.block->has_contract,
-          "top-level qualified path returns the Block without calling it");
+              && reader->numeric[0].as.code.opcode == LEEL_CODE_CALL_METHOD,
+          "qualified contracted path compiles to a call");
+    check(leel_vm_stack_size(&vm) == 2 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 6 && vm.values[1].type == LEEL_VALUE_INT
+              && vm.values[1].as.integer == 6,
+          "qualified calls work directly and inside an eagerly evaluated RHS");
     leel_vm_destroy(&vm);
 }
 
@@ -179,13 +182,427 @@ static void test_zero_input_effect_keeps_block_identity(void)
     leel_vm_destroy(&vm);
 }
 
+static void test_uncontracted_block_is_called_by_name(void)
+{
+    static const char source[] = "inc: { 1 + } ; 5 inc";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "call an uncontracted Block by its dictionary name");
+    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 6,
+          "uncontracted call consumes and returns its stack effect");
+    leel_vm_destroy(&vm);
+}
+
+static void test_block_argument_is_a_reference_until_execute(void)
+{
+    static const char source[] = "run: ( body:Block -- Block ) { body } ; { 7 } run execute";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "pass a Block argument through a contracted word");
+    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 7,
+          "reading the named Block input returns its reference and execute runs it");
+    leel_vm_destroy(&vm);
+}
+
+static void test_qualified_uncontracted_name_calls_and_quote_references(void)
+{
+    static const char source[] =
+        "A: { child: { 9 } ; } ; caller: ( -- int ) { A.child } ; "
+        "A.child caller 'A.child execute";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "call qualified uncontracted Blocks directly and through compiled Code");
+    check(vm.size == 3 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 9 && vm.values[1].as.integer == 9
+              && vm.values[2].type == LEEL_VALUE_INT && vm.values[2].as.integer == 9,
+          "apostrophe returns the qualified Block reference and execute calls that object");
+    leel_vm_destroy(&vm);
+}
+
+static void test_redefinition_replaces_user_word(void)
+{
+    static const char first[] =
+        "answer: ( -- int ) { 1 } ; caller: ( -- int ) { answer } ; 'answer";
+    static const char second[] = "answer: ( -- int ) { 2 } ;";
+    static const char invoke[] = "execute caller answer";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, first, sizeof(first) - 1, stdout, false) == LEEL_EVAL_OK,
+          "define the first version of a user word");
+    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_BLOCK,
+          "retain a reference to the first definition");
+    check(leel_eval_unit(&vm, second, sizeof(second) - 1, stdout, false) == LEEL_EVAL_OK,
+          "replace a user word in the same dictionary");
+    check(leel_eval_unit(&vm, invoke, sizeof(invoke) - 1, stdout, false) == LEEL_EVAL_OK,
+          "execute a pre-redefinition reference, old caller, and new direct name");
+    check(vm.size == 3 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 1 && vm.values[1].as.integer == 1
+              && vm.values[2].as.integer == 2,
+          "compiled caller keeps the old definition while a direct call sees the replacement");
+    leel_vm_destroy(&vm);
+}
+
+static void test_redefinition_of_primitive_is_rejected(void)
+{
+    static const char source[] = "dup: { 1 } ;";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject redefining a built-in primitive");
+    check(vm.root.named_count == 0, "leave Root unchanged after primitive redefinition fails");
+    leel_vm_destroy(&vm);
+}
+
+static void test_failed_redefinition_keeps_old_definition(void)
+{
+    static const char first[] = "answer: ( -- int ) { 1 } ;";
+    static const char failed[] = "answer: 1 2 ;";
+    static const char call[] = "answer";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, first, sizeof(first) - 1, stdout, false) == LEEL_EVAL_OK,
+          "define the original word before a failed replacement");
+    check(leel_eval_unit(&vm, failed, sizeof(failed) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject a replacement whose right-hand side leaves two values");
+    check(leel_eval_unit(&vm, call, sizeof(call) - 1, stdout, false) == LEEL_EVAL_OK,
+          "call the old definition after replacement failure");
+    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 1,
+          "failed replacement leaves the previous implementation callable");
+    leel_vm_destroy(&vm);
+}
+
+static void test_failed_rhs_preserves_caller_stack(void)
+{
+    static const char source[] = "41 answer: 1 2 ;";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject a definition whose right-hand side leaves multiple values");
+    check(vm.root.named_count == 0 && leel_vm_stack_size(&vm) == 1
+              && vm.values[0].type == LEEL_VALUE_INT && vm.values[0].as.integer == 41,
+          "failed RHS neither publishes its name nor consumes the caller stack prefix");
+    leel_vm_destroy(&vm);
+}
+
+static void test_contract_can_use_proven_uncontracted_effect(void)
+{
+    static const char source[] = "step: { 1 + } ; checked: ( int -- int ) { step } ; 5 checked";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "accept a contract call whose uncontracted effect can be inferred");
+    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 6,
+          "compose the inferred effect into the caller contract");
+    leel_vm_destroy(&vm);
+}
+
+static void test_uncontracted_call_failure_restores_input_frame(void)
+{
+    static const char source[] =
+        "fail: { drop 1 0 / } ; caller: ( int -- int ) { fail } ; 99 caller";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "report a runtime error from an uncontracted call");
+    check(leel_vm_stack_size(&vm) == 1 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 99,
+          "failed uncontracted call restores its caller frame");
+    leel_vm_destroy(&vm);
+}
+
+static void test_failed_copy_rhs_releases_temporary_clone(void)
+{
+    static const char prototype[] = "prototype: { inner: { value: 7 ; } ; } ;";
+    static const char failed[] = "failed: 'prototype block.new 1 ;";
+    LeelVm vm;
+    size_t original_children;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, prototype, sizeof(prototype) - 1, stdout, false) == LEEL_EVAL_OK,
+          "define a prototype before failed copy publication");
+    original_children = vm.root.child_count;
+    check(leel_eval_unit(&vm, failed, sizeof(failed) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject an RHS that leaves the cloned Block and an extra value");
+    check(vm.root.named_count == 1 && vm.root.child_count == original_children,
+          "failed RHS removes the temporary clone and leaves the prototype published");
+    leel_vm_destroy(&vm);
+}
+
+static void test_failed_nested_method_restores_self_and_stack(void)
+{
+    static const char source[] =
+        "receiver: { x: 2 ; fail: { self.x 1 0 / } ; } ; "
+        "outer: { x: 1 ; run: { receiver.fail self.x print } ; } ; outer.run";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "propagate failure from a nested method");
+    check(vm.current_self == NULL, "failed nested method restores the previous self context");
+    leel_vm_destroy(&vm);
+}
+
+static void test_failed_implicit_move_restores_direct_and_compiled_calls(void)
+{
+    static const char setup[] =
+        "block: { move: ( Block Block -- Block ) { move-block } ; } ; "
+        "A: { child: { } ; } ; B: { child: { } ; } ; "
+        "run: ( Block -- Block ) { A.child.move } ;";
+    static const char direct[] = "'B A.child.move";
+    static const char compiled[] = "'B run";
+    LeelVm vm;
+    LeelBlock *target;
+    LeelBlockSlotRef slot;
+    LeelValue root_target = LEEL_VALUE_INIT;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, setup, sizeof(setup) - 1, stdout, false) == LEEL_EVAL_OK,
+          "prepare colliding names for implicit standard move");
+    check(leel_eval_unit(&vm, direct, sizeof(direct) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject direct implicit move with a target name collision");
+    check(vm.current_self == NULL && leel_vm_stack_size(&vm) == 1
+              && vm.values[0].type == LEEL_VALUE_BLOCK,
+          "direct implicit failure restores self and target argument");
+    target = vm.values[0].as.block;
+    check(leel_block_find_name(&vm.root, "B", &slot) == LEEL_BLOCK_OK
+              && leel_block_read(&vm.root, slot, &root_target) == LEEL_BLOCK_OK
+              && root_target.as.block == target,
+          "direct implicit failure preserves the original target reference");
+    leel_value_clear(&root_target);
+    check(leel_eval_unit(&vm, compiled, sizeof(compiled) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject compiled implicit move with a target name collision");
+    check(vm.current_self == NULL && leel_vm_stack_size(&vm) == 2
+              && vm.values[0].as.block == target && vm.values[1].as.block == target,
+          "compiled implicit failure restores self and the contract argument");
+    leel_vm_destroy(&vm);
+}
+
+static void test_compile_and_import_source_boundaries(void)
+{
+    static const char initial[] =
+        "box: { x: 1 ; } ; stable: ( -- int ) { 1 } ; "
+        "caller: ( -- int ) { stable } ; set_box: ( -- int ) { 3 -> box.x 3 print 4 } ;";
+    static const char failed_compile[] =
+        "added: 2 ; stable: ( -- int ) { 8 } ; bad: set_box set_box ;";
+    static const char successful_redefinition[] = "stable: stable 5 + ;";
+    static const char call_versions[] = "caller stable";
+    static const char plain_code[] = "2 3 +";
+    static const char protected_name[] = "dup: { } ;";
+    static const char module_source[] = "inner: { 9 } ; 7 print";
+    static const char malformed_module[] = "inner: { 9 } ;\n\"unterminated";
+    static const char bad_first_line[] = "unknown";
+    static const char unmatched_close[] = "inner: { 9 } ;\n}";
+    LeelVm vm;
+    LeelBlockSlotRef slot;
+    LeelValue value = LEEL_VALUE_INIT;
+    FILE *output = tmpfile();
+    char printed[16] = {0};
+    long before_import;
+
+    check(output != NULL, "create compile/import output capture");
+    leel_vm_init(&vm);
+    check(leel_compile_source(&vm, initial, sizeof(initial) - 1, output) == LEEL_EVAL_OK,
+          "compile initial Root declaration");
+    check(leel_compile_source(&vm, failed_compile, sizeof(failed_compile) - 1, output)
+              == LEEL_EVAL_ERROR,
+          "roll back all names after a later declaration fails");
+    check(leel_block_find_name(&vm.root, "added", &slot) == LEEL_BLOCK_NOT_FOUND
+              && leel_block_find_name(&vm.root, "bad", &slot) == LEEL_BLOCK_NOT_FOUND
+              && leel_block_find_name(&vm.root, "stable", &slot) == LEEL_BLOCK_OK
+              && leel_block_read(&vm.root, slot, &value) == LEEL_BLOCK_OK
+              && value.type == LEEL_VALUE_BLOCK,
+          "failed compile removes new names and restores overwritten bindings");
+    leel_value_clear(&value);
+    check(leel_block_find_name(&vm.root, "box", &slot) == LEEL_BLOCK_OK
+              && leel_block_read(&vm.root, slot, &value) == LEEL_BLOCK_OK,
+          "read external object after failed compile");
+    {
+        LeelBlockSlotRef field;
+        LeelValue written = LEEL_VALUE_INIT;
+        check(leel_block_find_name(value.as.block, "x", &field) == LEEL_BLOCK_OK
+                  && leel_block_read(value.as.block, field, &written) == LEEL_BLOCK_OK
+                  && written.type == LEEL_VALUE_INT && written.as.integer == 3,
+              "RHS write to an existing object survives compile rollback");
+        leel_value_clear(&written);
+    }
+    leel_value_clear(&value);
+    before_import = ftell(output);
+    check(before_import == 4, "RHS output survives compile rollback");
+    check(leel_compile_source(&vm, plain_code, sizeof(plain_code) - 1, output)
+              == LEEL_EVAL_ERROR,
+          "compile rejects unbound top-level instructions");
+    check(leel_compile_source(&vm, protected_name, sizeof(protected_name) - 1, output)
+              == LEEL_EVAL_ERROR,
+          "compile refuses to replace a protected primitive");
+    check(leel_compile_source(&vm, successful_redefinition,
+                              sizeof(successful_redefinition) - 1, output) == LEEL_EVAL_OK,
+          "compile successfully replaces an ordinary Root definition");
+    check(leel_eval_unit(&vm, call_versions, sizeof(call_versions) - 1, output, false)
+              == LEEL_EVAL_OK
+              && vm.size == 2 && vm.values[0].as.integer == 1 && vm.values[1].as.integer == 6,
+          "old compiled binding remains stable while direct lookup sees the new version");
+    while (vm.size != 0) check(leel_vm_drop(&vm), "clear compile version test stack");
+    check(leel_import_source(&vm, module_source, sizeof(module_source) - 1,
+                             output, &value) == LEEL_EVAL_OK,
+          "import builds a private module Block");
+    check(leel_block_find_name(&vm.root, "inner", &slot) == LEEL_BLOCK_NOT_FOUND
+              && leel_block_find_name(value.as.block, "inner", &slot) == LEEL_BLOCK_OK,
+          "import keeps module definitions out of Root");
+    check(ftell(output) == before_import, "import does not execute the module body");
+    check(leel_execute_block(&vm, value.as.block, output),
+          "execute imported module body explicitly");
+    check(leel_execute_block(&vm, value.as.block, output),
+          "execute imported module body again");
+    rewind(output);
+    check(fread(printed, 1, sizeof(printed) - 1, output) == 8
+              && strcmp(printed, "3\n3\n7\n7\n") == 0,
+          "repeated module calls execute body without rebuilding definitions");
+    check(leel_block_find_name(value.as.block, "inner", &slot) == LEEL_BLOCK_OK,
+          "module child remains present after repeated calls");
+    leel_value_clear(&value);
+    check(leel_import_source(&vm, "", 0, output, &value) == LEEL_EVAL_OK
+              && value.type == LEEL_VALUE_BLOCK && value.as.block->numeric_count == 0,
+          "empty source imports as an empty Block");
+    leel_value_clear(&value);
+    check(leel_import_source(&vm, malformed_module, sizeof(malformed_module) - 1,
+                             output, &value) != LEEL_EVAL_OK
+              && value.type == LEEL_VALUE_NONE,
+          "malformed import does not publish or return a partial module");
+    check(vm.diagnostic.line == 2, "import diagnostics retain source line numbers");
+    check(leel_import_source(&vm, bad_first_line, sizeof(bad_first_line) - 1,
+                             output, &value) != LEEL_EVAL_OK
+              && vm.diagnostic.line == 1 && vm.diagnostic.column == 1,
+          "import diagnostics report a bad first-line token at its source position");
+    check(leel_import_source(&vm, unmatched_close, sizeof(unmatched_close) - 1,
+                             output, &value) != LEEL_EVAL_OK
+              && vm.diagnostic.line == 2,
+          "import diagnostics report an unmatched source brace");
+    vm.loader_depth = 64;
+    check(leel_compile_source(&vm, initial, sizeof(initial) - 1, output) == LEEL_EVAL_ERROR
+              && vm.loader_depth == 64,
+          "source-loading recursion limit rejects nested compile without changing depth");
+    vm.loader_depth = 0;
+    leel_vm_destroy(&vm);
+    fclose(output);
+}
+
+static void test_file_read_returns_source_without_execution(void)
+{
+    static const char source[] = "delayed: { 7 print } ; delayed";
+    static const char path[] = "leel-file-read-test.tmp";
+    static const char missing_path[] = "leel-file-read-missing.tmp";
+    static const char malformed_source[] = "}";
+    static const char import_word[] = "import: ( String -- Block ) { file-read build-block } ;";
+    static const char failed_import[] = "\"leel-file-read-missing.tmp\" import";
+    LeelVm vm;
+    LeelValue value = LEEL_VALUE_INIT;
+    LeelBlockSlotRef slot;
+    FILE *file = fopen(path, "wb");
+    FILE *output = tmpfile();
+    check(file != NULL && output != NULL, "create file-read test resources");
+    check(fwrite(source, 1, sizeof(source) - 1, file) == sizeof(source) - 1,
+          "write file-read fixture source");
+    check(fclose(file) == 0, "close file-read fixture source");
+    leel_vm_init(&vm);
+    check(leel_value_string(path, sizeof(path) - 1, &value) && leel_vm_push(&vm, &value),
+          "push file-read path");
+    leel_value_clear(&value);
+    check(leel_primitive_execute(&vm, "file-read", output),
+          "read a source file as a String");
+    check(vm.size == 1 && vm.values[0].type == LEEL_VALUE_STRING
+              && leel_value_string_length(&vm.values[0]) == sizeof(source) - 1
+              && memcmp(leel_value_string_bytes(&vm.values[0]), source, sizeof(source) - 1) == 0,
+          "file-read returns the exact source text");
+    check(ftell(output) == 0 && leel_block_find_name(&vm.root, "delayed", &slot)
+              == LEEL_BLOCK_NOT_FOUND,
+          "file-read neither prints nor publishes source definitions");
+    leel_value_clear(&vm.values[0]);
+    vm.size = 0;
+    check(leel_value_string(path, sizeof(path) - 1, &value) && leel_vm_push(&vm, &value),
+          "push source path for LEEL import steps");
+    leel_value_clear(&value);
+    check(leel_primitive_execute(&vm, "file-read", output)
+              && leel_primitive_execute(&vm, "build-block", output)
+              && vm.size == 1 && vm.values[0].type == LEEL_VALUE_BLOCK,
+          "file-read and build-block return a separate module Block");
+    check(ftell(output) == 0 && leel_block_find_name(&vm.root, "delayed", &slot)
+              == LEEL_BLOCK_NOT_FOUND,
+          "building a module leaves its definitions private and defers the body");
+    check(leel_execute_block(&vm, vm.values[0].as.block, output),
+          "execute an imported file body explicitly");
+    check(ftell(output) == 2, "imported file body runs only when called");
+    leel_value_clear(&vm.values[0]);
+    vm.size = 0;
+    check(leel_compile_source(&vm, import_word, sizeof(import_word) - 1, output)
+              == LEEL_EVAL_OK,
+          "compile import as a LEEL word using the String alias");
+    check(leel_eval_unit(&vm, failed_import, sizeof(failed_import) - 1, output, false)
+              == LEEL_EVAL_ERROR
+              && vm.size == 1 && vm.values[0].type == LEEL_VALUE_STRING
+              && leel_value_string_length(&vm.values[0]) == sizeof(missing_path) - 1,
+          "failed LEEL import preserves its path input");
+    leel_value_clear(&vm.values[0]);
+    vm.size = 0;
+    check(leel_value_string(missing_path, sizeof(missing_path) - 1, &value)
+              && leel_vm_push(&vm, &value),
+          "push a missing file path");
+    leel_value_clear(&value);
+    check(!leel_primitive_execute(&vm, "file-read", output)
+              && vm.size == 1 && vm.values[0].type == LEEL_VALUE_STRING
+              && leel_value_string_length(&vm.values[0]) == sizeof(missing_path) - 1,
+          "failed file-read preserves its path operand");
+    leel_value_clear(&vm.values[0]);
+    vm.size = 0;
+    check(leel_value_string(malformed_source, sizeof(malformed_source) - 1, &value)
+              && leel_vm_push(&vm, &value),
+          "push malformed source for build-block");
+    leel_value_clear(&value);
+    check(!leel_primitive_execute(&vm, "build-block", output)
+              && vm.size == 1 && vm.values[0].type == LEEL_VALUE_STRING
+              && leel_value_string_length(&vm.values[0]) == sizeof(malformed_source) - 1,
+          "failed build-block preserves its source operand");
+    leel_vm_destroy(&vm);
+    fclose(output);
+    check(remove(path) == 0, "remove file-read fixture source");
+}
+
 int main(void)
 {
     test_path_opcodes_keep_stable_targets();
     test_contract_validation_and_local_input();
     test_no_nested_named_input_capture();
-    test_qualified_contract_path_is_a_read();
+    test_qualified_contract_path_calls_words();
     test_unqualified_call_executes();
     test_zero_input_effect_keeps_block_identity();
+    test_uncontracted_block_is_called_by_name();
+    test_block_argument_is_a_reference_until_execute();
+    test_qualified_uncontracted_name_calls_and_quote_references();
+    test_redefinition_replaces_user_word();
+    test_redefinition_of_primitive_is_rejected();
+    test_failed_redefinition_keeps_old_definition();
+    test_failed_rhs_preserves_caller_stack();
+    test_contract_can_use_proven_uncontracted_effect();
+    test_uncontracted_call_failure_restores_input_frame();
+    test_failed_copy_rhs_releases_temporary_clone();
+    test_failed_nested_method_restores_self_and_stack();
+    test_failed_implicit_move_restores_direct_and_compiled_calls();
+    test_compile_and_import_source_boundaries();
+    test_file_read_returns_source_without_execution();
     return 0;
 }

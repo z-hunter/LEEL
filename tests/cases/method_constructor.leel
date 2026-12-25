@@ -1,0 +1,21 @@
+Tposition: ( Block -- Block ) {
+    x: 0 ;
+    y: 0 ;
+    step: ( -- ) { self.x 1 + -> self.x } ;
+    self new initialize
+} ;
+
+p1: { x: 10 ; y: 20 ; } Tposition ;
+p2: { y: 40 ; } Tposition ;
+p3: { } Tposition ;
+p1.step
+p1.x print
+p1.y print
+p2.x print
+p2.y print
+p3.x print
+p3.y print
+Tposition.x print
+Tposition.y print
+'p3 { x: 8 ; } block.initialize drop
+p3.x print

@@ -69,7 +69,7 @@ static void test_table_and_type_effects(void)
     LeelVm vm;
     LeelValue string = LEEL_VALUE_INIT;
 
-    check(table != NULL && count == 11, "one table contains eleven primitives");
+    check(table != NULL && count == 17, "one table contains seventeen primitives");
     check(leel_primitive_find("swap") != NULL
               && leel_primitive_find("swap")->effect.inputs[0] == LEEL_PRIMITIVE_TYPE_T
               && leel_primitive_find("swap")->effect.inputs[1] == LEEL_PRIMITIVE_TYPE_U
@@ -108,6 +108,106 @@ static void test_stack_primitives_preserve_block_identity(void)
     check(leel_primitive_execute(&vm, "drop", NULL), "drop swapped Block");
     check(leel_vm_stack_size(&vm) == 1, "drop removes only top value");
     leel_value_clear(&block);
+    leel_vm_destroy(&vm);
+}
+
+static void test_new_block_rejects_non_block_without_consuming_it(void)
+{
+    LeelVm vm;
+    LeelValue integer = leel_value_int(17);
+
+    leel_vm_init(&vm);
+    check(leel_vm_push(&vm, &integer), "push invalid new-block operand");
+    check(!leel_primitive_execute(&vm, "new-block", NULL),
+          "reject a non-Block new-block operand");
+    check(vm.diagnostic.category == LEEL_ERROR_TYPE && vm.size == 1
+              && vm.values[0].type == LEEL_VALUE_INT && vm.values[0].as.integer == 17
+              && vm.root.child_count == 0,
+          "invalid copy input preserves stack and publishes no child");
+    leel_vm_destroy(&vm);
+}
+
+static void test_initialize_validates_all_fields_before_writing(void)
+{
+    LeelVm vm;
+    LeelValue instance = LEEL_VALUE_INIT;
+    LeelValue params = LEEL_VALUE_INIT;
+    LeelValue method = LEEL_VALUE_INIT;
+    LeelValue initial = leel_value_int(10);
+    LeelValue replacement = leel_value_int(99);
+    LeelValue unknown = leel_value_int(7);
+    LeelBlockSlotRef x_slot;
+    LeelValue observed = LEEL_VALUE_INIT;
+
+    leel_vm_init(&vm);
+    check(leel_block_create_child(&vm.root, &instance) == LEEL_BLOCK_OK,
+          "create initialize instance");
+    check(leel_block_define(instance.as.block, "x", &initial) == LEEL_BLOCK_OK,
+          "define mutable initialize field");
+    check(leel_block_create_child(instance.as.block, &method) == LEEL_BLOCK_OK,
+          "create executable field on instance");
+    check(leel_block_define(instance.as.block, "method", &method) == LEEL_BLOCK_OK,
+          "define executable initialize field");
+    check(leel_block_create_child(&vm.root, &params) == LEEL_BLOCK_OK,
+          "create invalid initialize parameters");
+    check(leel_block_define(params.as.block, "x", &replacement) == LEEL_BLOCK_OK,
+          "add valid field before invalid field");
+    check(leel_block_define(params.as.block, "unknown", &unknown) == LEEL_BLOCK_OK,
+          "add unknown field to parameters");
+    check(leel_vm_push(&vm, &params) && leel_vm_push(&vm, &instance),
+          "push initialize operands");
+    check(!leel_primitive_execute(&vm, "initialize-block", NULL),
+          "reject unknown initialize field");
+    check(vm.size == 2 && vm.values[0].as.block == params.as.block
+              && vm.values[1].as.block == instance.as.block,
+          "invalid initialize preserves both stack operands");
+    check(leel_block_find_name(instance.as.block, "x", &x_slot) == LEEL_BLOCK_OK
+              && leel_block_read(instance.as.block, x_slot, &observed) == LEEL_BLOCK_OK
+              && observed.type == LEEL_VALUE_INT && observed.as.integer == 10,
+          "invalid later field leaves earlier valid field unchanged");
+    leel_value_clear(&observed);
+    leel_value_clear(&params);
+    leel_value_clear(&instance);
+    leel_value_clear(&method);
+    leel_vm_destroy(&vm);
+}
+
+static void test_initialize_rejects_executable_fields(void)
+{
+    LeelVm vm;
+    LeelValue instance = LEEL_VALUE_INIT;
+    LeelValue method = LEEL_VALUE_INIT;
+    LeelValue params = LEEL_VALUE_INIT;
+    LeelValue bad_method = leel_value_int(0);
+    LeelBlockSlotRef method_slot;
+    LeelValue observed = LEEL_VALUE_INIT;
+
+    leel_vm_init(&vm);
+    check(leel_block_create_child(&vm.root, &instance) == LEEL_BLOCK_OK,
+          "create instance with executable field");
+    check(leel_block_create_child(instance.as.block, &method) == LEEL_BLOCK_OK,
+          "create method Block");
+    check(leel_block_define(instance.as.block, "method", &method) == LEEL_BLOCK_OK,
+          "bind method Block to instance");
+    check(leel_block_create_child(&vm.root, &params) == LEEL_BLOCK_OK,
+          "create executable replacement parameters");
+    check(leel_block_define(params.as.block, "method", &bad_method) == LEEL_BLOCK_OK,
+          "try to replace method with scalar");
+    check(leel_vm_push(&vm, &params) && leel_vm_push(&vm, &instance),
+          "push executable-field initialize operands");
+    check(!leel_primitive_execute(&vm, "initialize-block", NULL),
+          "reject initialization of executable field");
+    check(vm.size == 2 && vm.values[0].as.block == params.as.block
+              && vm.values[1].as.block == instance.as.block,
+          "executable-field failure preserves stack operands");
+    check(leel_block_find_name(instance.as.block, "method", &method_slot) == LEEL_BLOCK_OK
+              && leel_block_read(instance.as.block, method_slot, &observed) == LEEL_BLOCK_OK
+              && observed.type == LEEL_VALUE_BLOCK && observed.as.block == method.as.block,
+          "executable field remains bound after failed initialization");
+    leel_value_clear(&observed);
+    leel_value_clear(&params);
+    leel_value_clear(&instance);
+    leel_value_clear(&method);
     leel_vm_destroy(&vm);
 }
 
@@ -202,6 +302,9 @@ int main(void)
 {
     test_table_and_type_effects();
     test_stack_primitives_preserve_block_identity();
+    test_new_block_rejects_non_block_without_consuming_it();
+    test_initialize_validates_all_fields_before_writing();
+    test_initialize_rejects_executable_fields();
     test_integer_arithmetic();
     test_print_values();
     test_print_invalidated_block();

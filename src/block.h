@@ -38,7 +38,14 @@ typedef struct {
 typedef struct {
     char *name;
     LeelValue value;
+    /* Historical versions stay addressable by stable Code slot indexes. */
+    bool visible;
+    size_t previous_visible;
 } LeelNamedValue;
+
+typedef struct {
+    size_t named_count;
+} LeelBlockCheckpoint;
 
 typedef struct LeelBlock LeelBlock;
 
@@ -53,6 +60,9 @@ struct LeelBlock {
     size_t references;
     bool alive;
     bool immortal;
+    bool owner_pinned;
+    bool invalidating;
+    size_t invalidation_index;
     /* Numeric Code makes the body immutable; data-only numeric slots may change type-preservingly. */
     bool numeric_code_sealed;
     bool has_contract;
@@ -71,11 +81,17 @@ LeelBlockStatus leel_block_init(LeelBlock *block, uint64_t lexical_parent);
 /* Engine shutdown/build rollback hook; there is no corresponding LEEL delete operation. */
 void leel_block_destroy(LeelBlock *block);
 LeelBlockStatus leel_block_create_child(LeelBlock *owner, LeelValue *out);
+LeelBlockStatus leel_block_move(LeelBlock *source, LeelBlock *target);
+LeelBlockStatus leel_block_clone(const LeelBlock *prototype, LeelBlock *owner, LeelValue *out);
 bool leel_block_retain(LeelBlock *block);
 void leel_block_release(LeelBlock *block);
 bool leel_block_is_alive(const LeelBlock *block);
 LeelBlockStatus leel_block_resolve_id(LeelBlock *root, uint64_t id, LeelBlock **out);
 LeelBlockStatus leel_block_define(LeelBlock *block, const char *name, const LeelValue *value);
+/* Append a new current version while keeping prior slots alive for compiled references. */
+LeelBlockStatus leel_block_publish(LeelBlock *block, const char *name, const LeelValue *value);
+LeelBlockCheckpoint leel_block_checkpoint(const LeelBlock *block);
+LeelBlockStatus leel_block_rollback(LeelBlock *block, LeelBlockCheckpoint checkpoint);
 LeelBlockStatus leel_block_append(LeelBlock *block, const LeelValue *value);
 LeelBlockStatus leel_block_find_name(const LeelBlock *block, const char *name, LeelBlockSlotRef *out);
 LeelBlockStatus leel_block_find_numeric(const LeelBlock *block, size_t one_based_index,

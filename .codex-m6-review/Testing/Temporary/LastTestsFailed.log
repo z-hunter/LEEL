@@ -1,0 +1,8 @@
+7:evaluator_paths
+12:evaluator_stress
+24:nested_pure_rhs
+27:duplicate_declaration_recovery
+29:multiline_repl
+48:a08_inferred_execute
+59:nested_contract_call_rejected
+72:a27_example_execute

@@ -1,0 +1,49 @@
+6
+11
+Block#16
+contract: ( Block -- Block )
+fields:
+  x: int = int 11
+  step: Block = Block#17
+    nested fields:
+body:
+  [1] Code{SELF}
+  [2] Code{CALL_SLOT Block#1.new}
+  [3] Code{CALL_SLOT Block#1.initialize}
+Block#12
+contract: none
+fields:
+body:
+  [1] int 1
+  [2] Code{PRIMITIVE +}
+stack: [Block#16]
+Words:
+  dup: ( T -- T T )
+  drop: ( T -- )
+  swap: ( T U -- U T )
+  +: ( int int -- int )
+  -: ( int int -- int )
+  *: ( int int -- int )
+  /: ( int int -- int )
+  print: ( T -- )
+  .s: ( -- )
+  words: ( -- )
+  see: ( Block|Code -- )
+  move-block: ( Block Block -- Block )
+  new-block: ( Block -- Block )
+  initialize-block: ( Block Block -- Block )
+  file-read: ( String -- String )
+  compile: ( String -- )
+  build-block: ( String -- Block )
+Root:
+  square: Block#2 ( int -- int )
+  inc: Block#3 ( int -- int )
+  twice: Block#4 ( int -- int )
+  initialize: Block#5 ( Block Block -- Block )
+  block: Block#6 (no contract)
+  new: Block#10 ( Block -- Block )
+  import: Block#11 ( string -- Block )
+  fast: Block#12 (no contract)
+  Tposition: Block#13 ( Block -- Block )
+  p: Block#16 ( Block -- Block )
+5

@@ -1,2 +1,3 @@
 inc: ( int -- int ) { 1 + } ;
 holder: { bad: 5 inc ; } ;
+holder.bad print

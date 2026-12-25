@@ -1,0 +1,83 @@
+cli_help 1 0.390842
+cli_version 1 0.342308
+vm_stack 1 0.696081
+block_storage 1 0.531911
+primitives 1 0.211987
+lexer 1 0.145919
+evaluator_paths 0 0
+contracts 1 0.288867
+runtime_calls 1 0.339658
+introspection_display 1 0.302081
+repl_interactive 1 0.332205
+evaluator_stress 0 0
+a01_file 1 0.711866
+a01_stdin 1 0.313715
+a02_file 1 0.179435
+a02_stdin 1 0.307128
+a20_overflow 1 0.162153
+a20_divide_by_zero 1 0.17114
+repl_recovery 1 0.130327
+incomplete_stdin 1 0.246474
+exit_stdin 1 0.0791698
+exit_file 1 0.0588379
+file_stops_on_error 1 0.181218
+nested_pure_rhs 0 0
+forward_reference 1 0.186542
+self_reference_outer_fallback 1 0.0890097
+duplicate_declaration_recovery 0 0
+failed_publication_recovery 1 0.129908
+multiline_repl 0 0
+a04_paths 1 0.0671546
+a05_numeric_paths 1 0.0556576
+a06_nested_path 1 0.0561371
+a14_zero_index 1 0.0571034
+a14_out_of_range 1 0.0577536
+a14_missing_name 1 0.0533009
+a15_failed_write_recovery 1 0.0554805
+a16_code_write_rejected 1 0.056988
+a17_code_read 1 0.0732985
+data_numeric_write 1 0.0774931
+nested_rhs_snapshot 1 0.0823852
+apostrophe_scalar 1 0.0529424
+root_reserved_execute 1 0.0470063
+a12_contract_output_mismatch 1 0.0528837
+a13_contract_underflow 1 0.0498331
+contract_capture_rejected 1 0.0449273
+a16_contract_code_write 1 0.0428671
+a07_anonymous_execute 1 0.044432
+a08_inferred_execute 0 0
+a18_nested_execute 1 0.0456246
+a19_block_reference_execute 1 0.046967
+a25_contracted_block_execute 1 0.0448125
+a03_static_call 1 0.0490421
+a09_named_inputs 1 0.049095
+a10_mixed_inputs 1 0.0484052
+a11_call_type_error 1 0.0721575
+a24_internal_data_write 1 0.0524529
+call_failure_external_write 1 0.045774
+root_rhs_contract_call 1 0.0456744
+nested_contract_call_rejected 0 0
+a26_introspection 1 0.0438095
+execute_known_block_in_word 1 0.0507018
+execute_nested_known_literal_in_word 1 0.0615571
+execute_unknown_block_effect_rejected 1 0.0499603
+execute_code_preserved 1 0.0422868
+execute_failure_restores_inputs_and_block 1 0.0499121
+scope_fixed_binding 1 0.047012
+malformed_closing_brace 1 0.0603128
+incomplete_block_eof 1 0.0504562
+line_context_error 1 0.0518918
+a27_example_hello 1 0.051446
+a27_example_blocks 1 0.0551382
+a27_example_execute 0 0
+a27_core_contracts 1 0.0541299
+a27_core_see 1 0.0577683
+---
+evaluator_paths
+evaluator_stress
+nested_pure_rhs
+duplicate_declaration_recovery
+multiline_repl
+a08_inferred_execute
+nested_contract_call_rejected
+a27_example_execute

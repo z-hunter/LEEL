@@ -1,0 +1,6 @@
+inner: { x: 2 ; show: { self.x print } ; } ;
+outer: {
+    x: 1 ;
+    run: { inner.show self.x print } ;
+} ;
+outer.run

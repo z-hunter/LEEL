@@ -1,6 +1,9 @@
 #include "primitives.h"
+#include "file.h"
+#include "eval.h"
 #include "display.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #define EFFECT(in_count, out_count, in1, in2, out1, out2) \
@@ -22,6 +25,230 @@ static bool primitive_swap(LeelVm *vm, FILE *output)
 {
     (void)output;
     return leel_vm_swap(vm);
+}
+
+static bool primitive_move(LeelVm *vm, FILE *output)
+{
+    LeelValue source = vm->values[vm->size - 2];
+    LeelValue target = vm->values[vm->size - 1];
+    LeelBlockStatus status;
+    (void)output;
+
+    if (source.type != LEEL_VALUE_BLOCK || target.type != LEEL_VALUE_BLOCK
+            || !leel_block_is_alive(source.as.block)
+            || !leel_block_is_alive(target.as.block)) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
+                                      "move requires two live Blocks");
+    }
+    status = leel_block_move(source.as.block, target.as.block);
+    if (status != LEEL_BLOCK_OK) {
+        return leel_vm_set_diagnostic(vm,
+            status == LEEL_BLOCK_OUT_OF_MEMORY ? LEEL_ERROR_OUT_OF_MEMORY
+                                               : LEEL_ERROR_INVALID_ARGUMENT,
+            "Block move failed");
+    }
+    leel_value_clear(&vm->values[vm->size - 1]);
+    vm->size--;
+    return true;
+}
+
+static bool primitive_new(LeelVm *vm, FILE *output)
+{
+    LeelValue copy = LEEL_VALUE_INIT;
+    LeelValue *prototype = &vm->values[vm->size - 1];
+    LeelBlockStatus status;
+    (void)output;
+
+    if (prototype->type != LEEL_VALUE_BLOCK || !leel_block_is_alive(prototype->as.block)) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
+                                      "new-block requires a live Block");
+    }
+    status = leel_block_clone(prototype->as.block, vm->construction_owner, &copy);
+    if (status != LEEL_BLOCK_OK) {
+        return leel_vm_set_diagnostic(vm,
+            status == LEEL_BLOCK_OUT_OF_MEMORY ? LEEL_ERROR_OUT_OF_MEMORY
+                                               : LEEL_ERROR_INVALID_ARGUMENT,
+            "Block copy failed");
+    }
+    leel_value_clear(prototype);
+    *prototype = copy;
+    return true;
+}
+
+static bool file_read_error(LeelVm *vm, LeelFileReadStatus status)
+{
+    const char *message = status == LEEL_FILE_READ_INVALID_PATH ? "invalid UTF-8 file path"
+        : status == LEEL_FILE_READ_INVALID_SOURCE ? "source file contains NUL bytes"
+        : status == LEEL_FILE_READ_TOO_LARGE ? "source file exceeds 16 MiB"
+        : status == LEEL_FILE_READ_OUT_OF_MEMORY ? "unable to read source file"
+        : "unable to open or read source file";
+    return leel_vm_set_diagnostic(vm,
+        status == LEEL_FILE_READ_OUT_OF_MEMORY ? LEEL_ERROR_OUT_OF_MEMORY : LEEL_ERROR_IO,
+        message);
+}
+
+static bool primitive_file_read(LeelVm *vm, FILE *output)
+{
+    const LeelValue *path;
+    LeelValue contents = LEEL_VALUE_INIT;
+    LeelFileReadStatus status;
+    (void)output;
+
+    path = &vm->values[vm->size - 1];
+    if (path->type != LEEL_VALUE_STRING) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE, "file-read requires a String path");
+    }
+    status = leel_file_read(leel_value_string_bytes(path), leel_value_string_length(path),
+                            &contents);
+    if (status != LEEL_FILE_READ_OK) {
+        return file_read_error(vm, status);
+    }
+    leel_value_clear(&vm->values[vm->size - 1]);
+    vm->values[vm->size - 1] = contents;
+    return true;
+}
+
+static bool source_argument(LeelVm *vm, LeelValue *source)
+{
+    if (vm->values[vm->size - 1].type != LEEL_VALUE_STRING) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
+                                      "source loader requires a String");
+    }
+    if (!leel_value_copy(&vm->values[vm->size - 1], source)) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
+                                      "unable to retain source string");
+    }
+    return true;
+}
+
+static bool loader_error(LeelVm *vm, LeelEvalStatus status, const char *operation)
+{
+    const LeelDiagnostic *diagnostic = leel_vm_diagnostic(vm);
+    if (status == LEEL_EVAL_INCOMPLETE || status == LEEL_EVAL_EXIT
+            || diagnostic->category == LEEL_ERROR_NONE) {
+        return leel_vm_set_diagnostic(vm,
+            status == LEEL_EVAL_INCOMPLETE || status == LEEL_EVAL_EXIT
+                ? LEEL_ERROR_INVALID_ARGUMENT : LEEL_ERROR_OUT_OF_MEMORY,
+            status == LEEL_EVAL_INCOMPLETE ? "incomplete source" : operation);
+    }
+    return false;
+}
+
+static bool primitive_compile(LeelVm *vm, FILE *output)
+{
+    LeelValue source = LEEL_VALUE_INIT;
+    LeelEvalStatus status;
+    bool ok;
+    if (!source_argument(vm, &source)) return false;
+    status = leel_compile_source(vm, leel_value_string_bytes(&source),
+                                 leel_value_string_length(&source), output);
+    ok = status == LEEL_EVAL_OK;
+    if (ok) leel_value_clear(&vm->values[vm->size - 1]);
+    else (void)loader_error(vm, status, "compile failed");
+    leel_value_clear(&source);
+    if (ok) vm->size--;
+    return ok;
+}
+
+static bool primitive_build_block(LeelVm *vm, FILE *output)
+{
+    LeelValue source = LEEL_VALUE_INIT;
+    LeelValue imported = LEEL_VALUE_INIT;
+    LeelEvalStatus status;
+    bool ok;
+    if (!source_argument(vm, &source)) return false;
+    status = leel_import_source(vm, leel_value_string_bytes(&source),
+                                leel_value_string_length(&source), output, &imported);
+    ok = status == LEEL_EVAL_OK;
+    if (ok) {
+        leel_value_clear(&vm->values[vm->size - 1]);
+        vm->values[vm->size - 1] = imported;
+        imported = (LeelValue)LEEL_VALUE_INIT;
+    } else {
+        (void)loader_error(vm, status, "build-block failed");
+    }
+    leel_value_clear(&source);
+    leel_value_clear(&imported);
+    return ok;
+}
+
+typedef struct {
+    size_t destination;
+    LeelValue replacement;
+} InitializedField;
+
+static bool primitive_initialize(LeelVm *vm, FILE *output)
+{
+    const LeelValue *parameters = &vm->values[vm->size - 2];
+    LeelBlock *instance = vm->values[vm->size - 1].as.block;
+    InitializedField *fields = NULL;
+    size_t field_count = 0;
+    size_t index;
+    (void)output;
+
+    if (parameters->type != LEEL_VALUE_BLOCK || !leel_block_is_alive(parameters->as.block)
+            || vm->values[vm->size - 1].type != LEEL_VALUE_BLOCK
+            || !leel_block_is_alive(instance)) {
+        return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
+                                      "initialize requires two live Blocks");
+    }
+    if (parameters->as.block->named_count != 0) {
+        if (parameters->as.block->named_count > SIZE_MAX / sizeof(*fields)) {
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
+                                          "initialize parameter set is too large");
+        }
+        fields = (InitializedField *)calloc(parameters->as.block->named_count, sizeof(*fields));
+        if (fields == NULL) {
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
+                                          "unable to prepare initialize fields");
+        }
+    }
+    for (index = 0; index < parameters->as.block->named_count; index++) {
+        const LeelNamedValue *parameter = &parameters->as.block->named[index];
+        LeelBlockSlotRef destination;
+        LeelValue current = LEEL_VALUE_INIT;
+        LeelBlockStatus status;
+        if (!parameter->visible) continue;
+        status = leel_block_find_name(instance, parameter->name, &destination);
+        if (status != LEEL_BLOCK_OK) {
+            leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                   "initialize names an unknown field");
+            goto fail;
+        }
+        status = leel_block_read(instance, destination, &current);
+        if (status != LEEL_BLOCK_OK || (current.type != LEEL_VALUE_INT
+                && current.type != LEEL_VALUE_STRING) || current.type != parameter->value.type) {
+            leel_value_clear(&current);
+            leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
+                                   "initialize field type is incompatible or immutable");
+            goto fail;
+        }
+        leel_value_clear(&current);
+        fields[field_count].destination = destination.index;
+        if (!leel_value_copy_for_slot(&parameter->value, &fields[field_count].replacement)) {
+            leel_vm_set_diagnostic(vm, LEEL_ERROR_OUT_OF_MEMORY,
+                                   "unable to retain initialize field");
+            goto fail;
+        }
+        field_count++;
+    }
+    for (index = 0; index < field_count; index++) {
+        LeelValue *destination = &instance->named[fields[index].destination].value;
+        leel_value_clear(destination);
+        *destination = fields[index].replacement;
+        fields[index].replacement = (LeelValue)LEEL_VALUE_INIT;
+    }
+    free(fields);
+    leel_value_clear(&vm->values[vm->size - 2]);
+    vm->values[vm->size - 2] = vm->values[vm->size - 1];
+    vm->values[vm->size - 1] = (LeelValue)LEEL_VALUE_INIT;
+    vm->size--;
+    return true;
+
+fail:
+    for (index = 0; index < field_count; index++) leel_value_clear(&fields[index].replacement);
+    free(fields);
+    return false;
 }
 
 typedef enum {
@@ -179,7 +406,22 @@ static const LeelPrimitive primitives[] = {
     { "words", EFFECT(0, 0, LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY,
                        LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_words },
     { "see", EFFECT(1, 0, LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE, LEEL_PRIMITIVE_TYPE_ANY,
-                    LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_see }
+                    LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_see },
+    { "move-block", EFFECT(2, 1, LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_BLOCK,
+                            LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_ANY), primitive_move },
+    { "new-block", EFFECT(1, 1, LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_ANY,
+                           LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_ANY), primitive_new },
+    { "initialize-block", EFFECT(2, 1, LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_BLOCK,
+                                 LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_ANY),
+      primitive_initialize },
+    { "file-read", EFFECT(1, 1, LEEL_PRIMITIVE_TYPE_STRING, LEEL_PRIMITIVE_TYPE_ANY,
+                           LEEL_PRIMITIVE_TYPE_STRING, LEEL_PRIMITIVE_TYPE_ANY),
+      primitive_file_read },
+    { "compile", EFFECT(1, 0, LEEL_PRIMITIVE_TYPE_STRING, LEEL_PRIMITIVE_TYPE_ANY,
+                         LEEL_PRIMITIVE_TYPE_ANY, LEEL_PRIMITIVE_TYPE_ANY), primitive_compile },
+    { "build-block", EFFECT(1, 1, LEEL_PRIMITIVE_TYPE_STRING, LEEL_PRIMITIVE_TYPE_ANY,
+                             LEEL_PRIMITIVE_TYPE_BLOCK, LEEL_PRIMITIVE_TYPE_ANY),
+      primitive_build_block }
 };
 
 const LeelPrimitive *leel_primitive_table(size_t *count)
@@ -223,6 +465,8 @@ static bool check_effect(LeelVm *vm, const LeelPrimitiveEffect *effect)
             : type == LEEL_PRIMITIVE_TYPE_U ? &variable_u : NULL;
 
         if ((type == LEEL_PRIMITIVE_TYPE_INT && actual != LEEL_VALUE_INT)
+                || (type == LEEL_PRIMITIVE_TYPE_BLOCK && actual != LEEL_VALUE_BLOCK)
+                || (type == LEEL_PRIMITIVE_TYPE_STRING && actual != LEEL_VALUE_STRING)
                 || (type == LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE
                     && actual != LEEL_VALUE_BLOCK && actual != LEEL_VALUE_CODE)
                 || (variable != NULL && *variable != LEEL_VALUE_NONE && *variable != actual)) {

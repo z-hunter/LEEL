@@ -36,6 +36,8 @@ static const char *primitive_type_name(LeelPrimitiveType type)
     case LEEL_PRIMITIVE_TYPE_T: return "T";
     case LEEL_PRIMITIVE_TYPE_U: return "U";
     case LEEL_PRIMITIVE_TYPE_BLOCK_OR_CODE: return "Block|Code";
+    case LEEL_PRIMITIVE_TYPE_BLOCK: return "Block";
+    case LEEL_PRIMITIVE_TYPE_STRING: return "String";
     default: return "?";
     }
 }
@@ -86,6 +88,13 @@ static bool display_code(FILE *stream, const LeelVm *vm, const LeelCode *code,
     case LEEL_CODE_REF_SLOT: operation = "REF_SLOT"; break;
     case LEEL_CODE_WRITE_SLOT: operation = "WRITE_SLOT"; break;
     case LEEL_CODE_CALL_SLOT: operation = "CALL_SLOT"; break;
+    case LEEL_CODE_CALL_METHOD: operation = "CALL_METHOD"; break;
+    case LEEL_CODE_CALL_STANDARD_METHOD: operation = "CALL_STANDARD_METHOD"; break;
+    case LEEL_CODE_CALL_IMPLICIT_METHOD: operation = "CALL_IMPLICIT_METHOD"; break;
+    case LEEL_CODE_READ_SELF:
+        return out(stream, "Code{SELF}");
+    case LEEL_CODE_READ_SELF_SLOT: operation = "SELF_READ_SLOT"; break;
+    case LEEL_CODE_WRITE_SELF_SLOT: operation = "SELF_WRITE_SLOT"; break;
     default:
         return out(stream, "Code{invalid opcode %u}", (unsigned)code->opcode);
     }
@@ -207,6 +216,8 @@ bool leel_display_words(FILE *output, const LeelVm *vm)
 {
     size_t index;
     size_t count;
+    size_t shown;
+    size_t visible_count;
     size_t primitive_count;
     const LeelPrimitive *primitives;
     if (output == NULL || vm == NULL) return false;
@@ -220,24 +231,81 @@ bool leel_display_words(FILE *output, const LeelVm *vm)
             && !out(output, "  ... %llu more built-ins\n",
                     (unsigned long long)(primitive_count - count))) return false;
     if (fputs("Root:\n", output) == EOF) return false;
-    count = vm->root.named_count < DISPLAY_LIMIT ? vm->root.named_count : DISPLAY_LIMIT;
-    for (index = 0; index < count; index++) {
+    shown = 0;
+    visible_count = 0;
+    for (index = 0; index < vm->root.named_count; index++) {
         const LeelNamedValue *named = &vm->root.named[index];
         const LeelContract *contract = named->value.type == LEEL_VALUE_BLOCK
             && named->value.as.block != NULL
+            && leel_block_is_alive(named->value.as.block)
             ? leel_block_contract(named->value.as.block) : NULL;
+        if (!named->visible) continue;
+        visible_count++;
+        if (shown == DISPLAY_LIMIT) continue;
         if (!out(output, "  %s: ", named->name)) return false;
         if (contract != NULL) {
             if (!out(output, "Block#%llu ", (unsigned long long)named->value.as.block->id)
                     || !display_contract(output, contract)) return false;
+        } else if (named->value.type == LEEL_VALUE_BLOCK
+                && named->value.as.block != NULL
+                && leel_block_is_alive(named->value.as.block)) {
+            if (!out(output, "Block#%llu (no contract)",
+                     (unsigned long long)named->value.as.block->id)) return false;
         } else if (!display_value(output, vm, &named->value, true, NULL)) {
             return false;
         }
         if (fputc('\n', output) == EOF) return false;
+        shown++;
     }
-    if (vm->root.named_count > count
+    if (visible_count > shown
             && !out(output, "  ... %llu more\n",
-                    (unsigned long long)(vm->root.named_count - count))) return false;
+                    (unsigned long long)(visible_count - shown))) return false;
+    return true;
+}
+
+static bool display_named_fields(FILE *output, const LeelVm *vm, const LeelBlock *owner,
+                                 size_t indent, unsigned depth)
+{
+    size_t index;
+    size_t shown = 0;
+    size_t visible = 0;
+
+    for (index = 0; index < owner->named_count; index++) {
+        const LeelNamedValue *named = &owner->named[index];
+        size_t spaces;
+        if (!named->visible) continue;
+        visible++;
+        if (shown == DISPLAY_LIMIT) continue;
+        for (spaces = 0; spaces < indent; spaces++) {
+            if (fputc(' ', output) == EOF) return false;
+        }
+        if (!out(output, "%s: %s = ", named->name, type_name(named->value.type))
+                || !display_value(output, vm, &named->value, true, owner)
+                || fputc('\n', output) == EOF) return false;
+
+        if (depth != 0 && named->value.type == LEEL_VALUE_BLOCK
+                && named->value.as.block != NULL
+                && named->value.as.block != owner
+                && leel_block_is_alive(named->value.as.block)) {
+            const LeelBlock *nested = named->value.as.block;
+            size_t nested_indent = indent + 2U;
+            if (!out(output, "%*s", (int)nested_indent, "")
+                    || fputs("nested fields:\n", output) == EOF
+                    || !display_named_fields(output, vm, nested, nested_indent + 2U, depth - 1U)) {
+                return false;
+            }
+        }
+        shown++;
+    }
+    if (visible > shown) {
+        size_t spaces;
+        for (spaces = 0; spaces < indent; spaces++) {
+            if (fputc(' ', output) == EOF) return false;
+        }
+        if (!out(output, "... %llu more fields\n", (unsigned long long)(visible - shown))) {
+            return false;
+        }
+    }
     return true;
 }
 
@@ -251,18 +319,11 @@ static bool display_block(FILE *output, const LeelVm *vm, const LeelBlock *block
         if (fputs("contract: ", output) == EOF
                 || !display_contract(output, leel_block_contract(block))
                 || fputc('\n', output) == EOF) return false;
+    } else if (fputs("contract: none\n", output) == EOF) {
+        return false;
     }
-    if (fputs("fields:\n", output) == EOF) return false;
-    count = block->named_count < DISPLAY_LIMIT ? block->named_count : DISPLAY_LIMIT;
-    for (index = 0; index < count; index++) {
-        const LeelNamedValue *named = &block->named[index];
-        if (!out(output, "  %s: %s = ", named->name, type_name(named->value.type))
-                || !display_value(output, vm, &named->value, true, block)
-                || fputc('\n', output) == EOF) return false;
-    }
-    if (block->named_count > count
-            && !out(output, "  ... %llu more fields\n",
-                    (unsigned long long)(block->named_count - count))) return false;
+    if (fputs("fields:\n", output) == EOF
+            || !display_named_fields(output, vm, block, 2U, 1U)) return false;
     if (fputs("body:\n", output) == EOF) return false;
     count = block->numeric_count < DISPLAY_LIMIT ? block->numeric_count : DISPLAY_LIMIT;
     for (index = 0; index < count; index++) {

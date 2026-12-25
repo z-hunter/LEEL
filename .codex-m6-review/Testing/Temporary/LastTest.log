@@ -1,0 +1,1156 @@
+Start testing: Dec 24 21:30 GTB Standard Time
+----------------------------------------------------------
+1/74 Testing: cli_help
+1/74 Test: cli_help
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "--help"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"cli_help" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+LEEL 0.0.1
+Usage: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe [--help|--version|script.leel]
+<end of output>
+Test time =   0.39 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[Usage:.*--help]
+"cli_help" end time: Dec 24 21:30 GTB Standard Time
+"cli_help" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/74 Testing: cli_version
+2/74 Test: cli_version
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "--version"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"cli_version" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+0.0.1
+<end of output>
+Test time =   0.34 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[0\.0\.1]
+"cli_version" end time: Dec 24 21:30 GTB Standard Time
+"cli_version" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/74 Testing: vm_stack
+3/74 Test: vm_stack
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_vm_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"vm_stack" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+VM tests passed
+<end of output>
+Test time =   0.70 sec
+----------------------------------------------------------
+Test Passed.
+"vm_stack" end time: Dec 24 21:30 GTB Standard Time
+"vm_stack" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/74 Testing: block_storage
+4/74 Test: block_storage
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_block_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"block_storage" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+Block tests passed
+<end of output>
+Test time =   0.53 sec
+----------------------------------------------------------
+Test Passed.
+"block_storage" end time: Dec 24 21:30 GTB Standard Time
+"block_storage" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/74 Testing: primitives
+5/74 Test: primitives
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_primitives_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"primitives" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+Primitive tests passed
+<end of output>
+Test time =   0.21 sec
+----------------------------------------------------------
+Test Passed.
+"primitives" end time: Dec 24 21:30 GTB Standard Time
+"primitives" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/74 Testing: lexer
+6/74 Test: lexer
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_lexer_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"lexer" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+Lexer tests passed
+<end of output>
+Test time =   0.15 sec
+----------------------------------------------------------
+Test Passed.
+"lexer" end time: Dec 24 21:30 GTB Standard Time
+"lexer" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/74 Testing: evaluator_paths
+7/74 Test: evaluator_paths
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_eval_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"evaluator_paths" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+FAIL: call an uncontracted Block by its dictionary name
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Failed.
+"evaluator_paths" end time: Dec 24 21:30 GTB Standard Time
+"evaluator_paths" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/74 Testing: contracts
+8/74 Test: contracts
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_contract_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"contracts" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.29 sec
+----------------------------------------------------------
+Test Passed.
+"contracts" end time: Dec 24 21:30 GTB Standard Time
+"contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/74 Testing: runtime_calls
+9/74 Test: runtime_calls
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_execute_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"runtime_calls" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.34 sec
+----------------------------------------------------------
+Test Passed.
+"runtime_calls" end time: Dec 24 21:30 GTB Standard Time
+"runtime_calls" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/74 Testing: introspection_display
+10/74 Test: introspection_display
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_display_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"introspection_display" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.30 sec
+----------------------------------------------------------
+Test Passed.
+"introspection_display" end time: Dec 24 21:30 GTB Standard Time
+"introspection_display" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/74 Testing: repl_interactive
+11/74 Test: repl_interactive
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_repl_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"repl_interactive" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.33 sec
+----------------------------------------------------------
+Test Passed.
+"repl_interactive" end time: Dec 24 21:30 GTB Standard Time
+"repl_interactive" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/74 Testing: evaluator_stress
+12/74 Test: evaluator_stress
+Command: "C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel_stress_tests.exe"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"evaluator_stress" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+FAIL: reject duplicate child during Block construction
+<end of output>
+Test time =   0.29 sec
+----------------------------------------------------------
+Test Failed.
+"evaluator_stress" end time: Dec 24 21:30 GTB Standard Time
+"evaluator_stress" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/74 Testing: a01_file
+13/74 Test: a01_file
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a01.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a01.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a01_file" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"a01_file" end time: Dec 24 21:30 GTB Standard Time
+"a01_file" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/74 Testing: a01_stdin
+14/74 Test: a01_stdin
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a01.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a01.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a01_stdin" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.31 sec
+----------------------------------------------------------
+Test Passed.
+"a01_stdin" end time: Dec 24 21:30 GTB Standard Time
+"a01_stdin" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/74 Testing: a02_file
+15/74 Test: a02_file
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a02.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a02.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a02_file" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Passed.
+"a02_file" end time: Dec 24 21:30 GTB Standard Time
+"a02_file" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/74 Testing: a02_stdin
+16/74 Test: a02_stdin
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a02.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a02.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a02_stdin" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.31 sec
+----------------------------------------------------------
+Test Passed.
+"a02_stdin" end time: Dec 24 21:30 GTB Standard Time
+"a02_stdin" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/74 Testing: a20_overflow
+17/74 Test: a20_overflow
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a20_overflow.leel" "-DEXPECT_STDERR_REGEX=integer overflow" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a20_overflow" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"a20_overflow" end time: Dec 24 21:30 GTB Standard Time
+"a20_overflow" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/74 Testing: a20_divide_by_zero
+18/74 Test: a20_divide_by_zero
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a20_divide_by_zero.leel" "-DEXPECT_STDERR_REGEX=division by zero" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a20_divide_by_zero" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.17 sec
+----------------------------------------------------------
+Test Passed.
+"a20_divide_by_zero" end time: Dec 24 21:30 GTB Standard Time
+"a20_divide_by_zero" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/74 Testing: repl_recovery
+19/74 Test: repl_recovery
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/repl_recovery.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/repl_recovery.in" "-DEXPECT_STDERR_REGEX=type mismatch" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"repl_recovery" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"repl_recovery" end time: Dec 24 21:30 GTB Standard Time
+"repl_recovery" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/74 Testing: incomplete_stdin
+20/74 Test: incomplete_stdin
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/incomplete.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/incomplete.in" "-DEXPECT_STDERR_REGEX=syntax error at 2:1.*unterminated string at EOF" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"incomplete_stdin" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"incomplete_stdin" end time: Dec 24 21:30 GTB Standard Time
+"incomplete_stdin" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/74 Testing: exit_stdin
+21/74 Test: exit_stdin
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/exit.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/exit.in" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"exit_stdin" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"exit_stdin" end time: Dec 24 21:30 GTB Standard Time
+"exit_stdin" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/74 Testing: exit_file
+22/74 Test: exit_file
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/exit.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/exit.leel" "-DEXPECT_STDERR_REGEX=exit is only available in the REPL" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"exit_file" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"exit_file" end time: Dec 24 21:30 GTB Standard Time
+"exit_file" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/74 Testing: file_stops_on_error
+23/74 Test: file_stops_on_error
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/file_stop.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/file_stop.leel" "-DEXPECT_STDERR_REGEX=type mismatch" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"file_stops_on_error" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Passed.
+"file_stops_on_error" end time: Dec 24 21:30 GTB Standard Time
+"file_stops_on_error" time elapsed: 00:00:00
+----------------------------------------------------------
+
+24/74 Testing: nested_pure_rhs
+24/74 Test: nested_pure_rhs
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/nested_pure_rhs.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/nested_pure_rhs.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"nested_pure_rhs" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+CMake Error at C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake:71 (message):
+  Exit code was '1', expected '0'.  stderr: error: stack underflow at 3:5
+  near [print]: stack underflow
+
+
+
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Failed.
+"nested_pure_rhs" end time: Dec 24 21:30 GTB Standard Time
+"nested_pure_rhs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/74 Testing: forward_reference
+25/74 Test: forward_reference
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/forward_reference.leel" "-DEXPECT_STDERR_REGEX=unknown name" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"forward_reference" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"forward_reference" end time: Dec 24 21:30 GTB Standard Time
+"forward_reference" time elapsed: 00:00:00
+----------------------------------------------------------
+
+26/74 Testing: self_reference_outer_fallback
+26/74 Test: self_reference_outer_fallback
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/self_reference_outer_fallback.leel" "-DEXPECT_STDERR_REGEX=definition cannot reference its own name" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"self_reference_outer_fallback" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"self_reference_outer_fallback" end time: Dec 24 21:30 GTB Standard Time
+"self_reference_outer_fallback" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/74 Testing: duplicate_declaration_recovery
+27/74 Test: duplicate_declaration_recovery
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/duplicate_declaration_recovery.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/duplicate_declaration_recovery.in" "-DEXPECT_STDERR_REGEX=duplicate definition" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"duplicate_declaration_recovery" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+CMake Error at C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake:71 (message):
+  Exit code was '0', expected '1'.  stderr:
+
+
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Failed.
+"duplicate_declaration_recovery" end time: Dec 24 21:30 GTB Standard Time
+"duplicate_declaration_recovery" time elapsed: 00:00:00
+----------------------------------------------------------
+
+28/74 Testing: failed_publication_recovery
+28/74 Test: failed_publication_recovery
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/failed_publication_recovery.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/failed_publication_recovery.in" "-DEXPECT_STDERR_REGEX=type mismatch" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"failed_publication_recovery" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"failed_publication_recovery" end time: Dec 24 21:30 GTB Standard Time
+"failed_publication_recovery" time elapsed: 00:00:00
+----------------------------------------------------------
+
+29/74 Testing: multiline_repl
+29/74 Test: multiline_repl
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/multiline_repl.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/multiline_repl.in" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"multiline_repl" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+CMake Error at C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake:71 (message):
+  Exit code was '1', expected '0'.  stderr: error: stack underflow at 4:5
+  near [print]: stack underflow
+
+
+
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Failed.
+"multiline_repl" end time: Dec 24 21:30 GTB Standard Time
+"multiline_repl" time elapsed: 00:00:00
+----------------------------------------------------------
+
+30/74 Testing: a04_paths
+30/74 Test: a04_paths
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a04.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a04.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a04_paths" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"a04_paths" end time: Dec 24 21:30 GTB Standard Time
+"a04_paths" time elapsed: 00:00:00
+----------------------------------------------------------
+
+31/74 Testing: a05_numeric_paths
+31/74 Test: a05_numeric_paths
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a05.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a05.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a05_numeric_paths" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a05_numeric_paths" end time: Dec 24 21:30 GTB Standard Time
+"a05_numeric_paths" time elapsed: 00:00:00
+----------------------------------------------------------
+
+32/74 Testing: a06_nested_path
+32/74 Test: a06_nested_path
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a06.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a06.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a06_nested_path" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a06_nested_path" end time: Dec 24 21:30 GTB Standard Time
+"a06_nested_path" time elapsed: 00:00:00
+----------------------------------------------------------
+
+33/74 Testing: a14_zero_index
+33/74 Test: a14_zero_index
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a14_zero.leel" "-DEXPECT_STDERR_REGEX=path index must be positive" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a14_zero_index" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a14_zero_index" end time: Dec 24 21:30 GTB Standard Time
+"a14_zero_index" time elapsed: 00:00:00
+----------------------------------------------------------
+
+34/74 Testing: a14_out_of_range
+34/74 Test: a14_out_of_range
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a14_range.leel" "-DEXPECT_STDERR_REGEX=path index is out of range" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a14_out_of_range" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a14_out_of_range" end time: Dec 24 21:30 GTB Standard Time
+"a14_out_of_range" time elapsed: 00:00:00
+----------------------------------------------------------
+
+35/74 Testing: a14_missing_name
+35/74 Test: a14_missing_name
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a14_missing.leel" "-DEXPECT_STDERR_REGEX=unknown name" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a14_missing_name" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a14_missing_name" end time: Dec 24 21:30 GTB Standard Time
+"a14_missing_name" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/74 Testing: a15_failed_write_recovery
+36/74 Test: a15_failed_write_recovery
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a15_write.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a15_write.in" "-DEXPECT_STDERR_REGEX=write requires the existing scalar type" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a15_failed_write_recovery" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a15_failed_write_recovery" end time: Dec 24 21:30 GTB Standard Time
+"a15_failed_write_recovery" time elapsed: 00:00:00
+----------------------------------------------------------
+
+37/74 Testing: a16_code_write_rejected
+37/74 Test: a16_code_write_rejected
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a16_write.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a16_write.in" "-DEXPECT_STDERR_REGEX=numeric code is immutable" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a16_code_write_rejected" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a16_code_write_rejected" end time: Dec 24 21:30 GTB Standard Time
+"a16_code_write_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+38/74 Testing: a17_code_read
+38/74 Test: a17_code_read
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a17_code.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a17_code.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a17_code_read" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"a17_code_read" end time: Dec 24 21:30 GTB Standard Time
+"a17_code_read" time elapsed: 00:00:00
+----------------------------------------------------------
+
+39/74 Testing: data_numeric_write
+39/74 Test: data_numeric_write
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/data_numeric_write.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/data_numeric_write.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"data_numeric_write" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"data_numeric_write" end time: Dec 24 21:30 GTB Standard Time
+"data_numeric_write" time elapsed: 00:00:00
+----------------------------------------------------------
+
+40/74 Testing: nested_rhs_snapshot
+40/74 Test: nested_rhs_snapshot
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/nested_rhs_snapshot.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/nested_rhs_snapshot.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"nested_rhs_snapshot" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"nested_rhs_snapshot" end time: Dec 24 21:30 GTB Standard Time
+"nested_rhs_snapshot" time elapsed: 00:00:00
+----------------------------------------------------------
+
+41/74 Testing: apostrophe_scalar
+41/74 Test: apostrophe_scalar
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/apostrophe_scalar.leel" "-DEXPECT_STDERR_REGEX=apostrophe can reference only a Block or Code" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"apostrophe_scalar" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"apostrophe_scalar" end time: Dec 24 21:30 GTB Standard Time
+"apostrophe_scalar" time elapsed: 00:00:00
+----------------------------------------------------------
+
+42/74 Testing: root_reserved_execute
+42/74 Test: root_reserved_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/root_reserved_execute.leel" "-DEXPECT_STDERR_REGEX=built-in names and exit are reserved" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"root_reserved_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"root_reserved_execute" end time: Dec 24 21:30 GTB Standard Time
+"root_reserved_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+43/74 Testing: a12_contract_output_mismatch
+43/74 Test: a12_contract_output_mismatch
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a12_contract.leel" "-DEXPECT_STDERR_REGEX=contract output count mismatch" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a12_contract_output_mismatch" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a12_contract_output_mismatch" end time: Dec 24 21:30 GTB Standard Time
+"a12_contract_output_mismatch" time elapsed: 00:00:00
+----------------------------------------------------------
+
+44/74 Testing: a13_contract_underflow
+44/74 Test: a13_contract_underflow
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a13_contract.leel" "-DEXPECT_STDERR_REGEX=abstract stack underflow" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a13_contract_underflow" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a13_contract_underflow" end time: Dec 24 21:30 GTB Standard Time
+"a13_contract_underflow" time elapsed: 00:00:00
+----------------------------------------------------------
+
+45/74 Testing: contract_capture_rejected
+45/74 Test: contract_capture_rejected
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/contract_capture.leel" "-DEXPECT_STDERR_REGEX=cannot capture a named contract input" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"contract_capture_rejected" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"contract_capture_rejected" end time: Dec 24 21:30 GTB Standard Time
+"contract_capture_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+46/74 Testing: a16_contract_code_write
+46/74 Test: a16_contract_code_write
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a16_contract_write.leel" "-DEXPECT_STDERR_REGEX=numeric code is immutable" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a16_contract_code_write" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"a16_contract_code_write" end time: Dec 24 21:30 GTB Standard Time
+"a16_contract_code_write" time elapsed: 00:00:00
+----------------------------------------------------------
+
+47/74 Testing: a07_anonymous_execute
+47/74 Test: a07_anonymous_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a07.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a07.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a07_anonymous_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"a07_anonymous_execute" end time: Dec 24 21:30 GTB Standard Time
+"a07_anonymous_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+48/74 Testing: a08_inferred_execute
+48/74 Test: a08_inferred_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a08.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a08.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a08_inferred_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+CMake Error at C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake:71 (message):
+  Exit code was '1', expected '0'.  stderr: error: type error at 2:9 near
+  [execute]: execute requires a live Block
+
+
+
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Failed.
+"a08_inferred_execute" end time: Dec 24 21:30 GTB Standard Time
+"a08_inferred_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+49/74 Testing: a18_nested_execute
+49/74 Test: a18_nested_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a18.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a18.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a18_nested_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a18_nested_execute" end time: Dec 24 21:30 GTB Standard Time
+"a18_nested_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+50/74 Testing: a19_block_reference_execute
+50/74 Test: a19_block_reference_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a19.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a19.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a19_block_reference_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a19_block_reference_execute" end time: Dec 24 21:30 GTB Standard Time
+"a19_block_reference_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+51/74 Testing: a25_contracted_block_execute
+51/74 Test: a25_contracted_block_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a25.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a25.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a25_contracted_block_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"a25_contracted_block_execute" end time: Dec 24 21:30 GTB Standard Time
+"a25_contracted_block_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+52/74 Testing: a03_static_call
+52/74 Test: a03_static_call
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a03.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a03.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a03_static_call" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a03_static_call" end time: Dec 24 21:30 GTB Standard Time
+"a03_static_call" time elapsed: 00:00:00
+----------------------------------------------------------
+
+53/74 Testing: a09_named_inputs
+53/74 Test: a09_named_inputs
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a09.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a09.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a09_named_inputs" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a09_named_inputs" end time: Dec 24 21:30 GTB Standard Time
+"a09_named_inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+54/74 Testing: a10_mixed_inputs
+54/74 Test: a10_mixed_inputs
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a10.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a10.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a10_mixed_inputs" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a10_mixed_inputs" end time: Dec 24 21:30 GTB Standard Time
+"a10_mixed_inputs" time elapsed: 00:00:00
+----------------------------------------------------------
+
+55/74 Testing: a11_call_type_error
+55/74 Test: a11_call_type_error
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a11.leel" "-DEXPECT_STDERR_REGEX=Block input type mismatch" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a11_call_type_error" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"a11_call_type_error" end time: Dec 24 21:30 GTB Standard Time
+"a11_call_type_error" time elapsed: 00:00:00
+----------------------------------------------------------
+
+56/74 Testing: a24_internal_data_write
+56/74 Test: a24_internal_data_write
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a24.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a24.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a24_internal_data_write" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a24_internal_data_write" end time: Dec 24 21:30 GTB Standard Time
+"a24_internal_data_write" time elapsed: 00:00:00
+----------------------------------------------------------
+
+57/74 Testing: call_failure_external_write
+57/74 Test: call_failure_external_write
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/call_failure_external_write.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/call_failure_external_write.in" "-DEXPECT_STDERR_REGEX=division by zero" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"call_failure_external_write" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"call_failure_external_write" end time: Dec 24 21:30 GTB Standard Time
+"call_failure_external_write" time elapsed: 00:00:00
+----------------------------------------------------------
+
+58/74 Testing: root_rhs_contract_call
+58/74 Test: root_rhs_contract_call
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/root_rhs_call.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/root_rhs_call.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"root_rhs_contract_call" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"root_rhs_contract_call" end time: Dec 24 21:30 GTB Standard Time
+"root_rhs_contract_call" time elapsed: 00:00:00
+----------------------------------------------------------
+
+59/74 Testing: nested_contract_call_rejected
+59/74 Test: nested_contract_call_rejected
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/nested_contract_call.leel" "-DEXPECT_STDERR_REGEX=contracted calls are not allowed in nested definitions" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"nested_contract_call_rejected" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+CMake Error at C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake:71 (message):
+  Exit code was '0', expected '1'.  stderr:
+
+
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Failed.
+"nested_contract_call_rejected" end time: Dec 24 21:30 GTB Standard Time
+"nested_contract_call_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+60/74 Testing: a26_introspection
+60/74 Test: a26_introspection
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/a26_introspection.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/a26_introspection.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a26_introspection" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"a26_introspection" end time: Dec 24 21:30 GTB Standard Time
+"a26_introspection" time elapsed: 00:00:00
+----------------------------------------------------------
+
+61/74 Testing: execute_known_block_in_word
+61/74 Test: execute_known_block_in_word
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_known_block_in_word.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_known_block_in_word.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"execute_known_block_in_word" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"execute_known_block_in_word" end time: Dec 24 21:30 GTB Standard Time
+"execute_known_block_in_word" time elapsed: 00:00:00
+----------------------------------------------------------
+
+62/74 Testing: execute_nested_known_literal_in_word
+62/74 Test: execute_nested_known_literal_in_word
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_nested_known_literal_in_word.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_nested_known_literal_in_word.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"execute_nested_known_literal_in_word" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"execute_nested_known_literal_in_word" end time: Dec 24 21:30 GTB Standard Time
+"execute_nested_known_literal_in_word" time elapsed: 00:00:00
+----------------------------------------------------------
+
+63/74 Testing: execute_unknown_block_effect_rejected
+63/74 Test: execute_unknown_block_effect_rejected
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_unknown_block_effect_rejected.leel" "-DEXPECT_STDERR_REGEX=statically known Block" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"execute_unknown_block_effect_rejected" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"execute_unknown_block_effect_rejected" end time: Dec 24 21:30 GTB Standard Time
+"execute_unknown_block_effect_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+64/74 Testing: execute_code_preserved
+64/74 Test: execute_code_preserved
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_code_preserved.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_code_preserved.in" "-DEXPECT_STDERR_REGEX=execute requires a live Block" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"execute_code_preserved" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"execute_code_preserved" end time: Dec 24 21:30 GTB Standard Time
+"execute_code_preserved" time elapsed: 00:00:00
+----------------------------------------------------------
+
+65/74 Testing: execute_failure_restores_inputs_and_block
+65/74 Test: execute_failure_restores_inputs_and_block
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=stdin" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_failure_restores_inputs_and_block.out" "-DINPUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/execute_failure_restores_inputs_and_block.in" "-DEXPECT_STDERR_REGEX=division by zero" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"execute_failure_restores_inputs_and_block" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"execute_failure_restores_inputs_and_block" end time: Dec 24 21:30 GTB Standard Time
+"execute_failure_restores_inputs_and_block" time elapsed: 00:00:00
+----------------------------------------------------------
+
+66/74 Testing: scope_fixed_binding
+66/74 Test: scope_fixed_binding
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/scope_fixed_binding.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/scope_fixed_binding.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"scope_fixed_binding" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"scope_fixed_binding" end time: Dec 24 21:30 GTB Standard Time
+"scope_fixed_binding" time elapsed: 00:00:00
+----------------------------------------------------------
+
+67/74 Testing: malformed_closing_brace
+67/74 Test: malformed_closing_brace
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/empty.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/malformed_brace.leel" "-DEXPECT_STDERR_REGEX=unexpected closing brace" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"malformed_closing_brace" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"malformed_closing_brace" end time: Dec 24 21:30 GTB Standard Time
+"malformed_closing_brace" time elapsed: 00:00:00
+----------------------------------------------------------
+
+68/74 Testing: incomplete_block_eof
+68/74 Test: incomplete_block_eof
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/one.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/incomplete_block.leel" "-DEXPECT_STDERR_REGEX=syntax error at 2:1.*unclosed Block" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"incomplete_block_eof" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"incomplete_block_eof" end time: Dec 24 21:30 GTB Standard Time
+"incomplete_block_eof" time elapsed: 00:00:00
+----------------------------------------------------------
+
+69/74 Testing: line_context_error
+69/74 Test: line_context_error
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=1" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/one.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/line_context.leel" "-DEXPECT_STDERR_REGEX=type error at 2:9.*primitive argument type mismatch" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"line_context_error" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"line_context_error" end time: Dec 24 21:30 GTB Standard Time
+"line_context_error" time elapsed: 00:00:00
+----------------------------------------------------------
+
+70/74 Testing: a27_example_hello
+70/74 Test: a27_example_hello
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/example_hello.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/examples/hello.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a27_example_hello" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a27_example_hello" end time: Dec 24 21:30 GTB Standard Time
+"a27_example_hello" time elapsed: 00:00:00
+----------------------------------------------------------
+
+71/74 Testing: a27_example_blocks
+71/74 Test: a27_example_blocks
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/example_blocks.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/examples/blocks.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a27_example_blocks" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a27_example_blocks" end time: Dec 24 21:30 GTB Standard Time
+"a27_example_blocks" time elapsed: 00:00:00
+----------------------------------------------------------
+
+72/74 Testing: a27_example_execute
+72/74 Test: a27_example_execute
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/example_execute.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/examples/execute.leel" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a27_example_execute" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+CMake Error at C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake:71 (message):
+  Exit code was '1', expected '0'.  stderr: error: stack underflow at 2:6
+  near [execute]: stack underflow at execute
+
+
+
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Failed.
+"a27_example_execute" end time: Dec 24 21:30 GTB Standard Time
+"a27_example_execute" time elapsed: 00:00:00
+----------------------------------------------------------
+
+73/74 Testing: a27_core_contracts
+73/74 Test: a27_core_contracts
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/example_contracts.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/examples/contracts.leel" "-DPRELUDE_FILE=C:/Dev.dir/projects.dat/LEEL/lib/core.leel" "-DWORKING_DIRECTORY=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a27_core_contracts" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"a27_core_contracts" end time: Dec 24 21:30 GTB Standard Time
+"a27_core_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+74/74 Testing: a27_core_see
+74/74 Test: a27_core_see
+Command: "C:/Dev.dir/CMake/bin/cmake.exe" "-DLEEL=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/Debug/leel.exe" "-DMODE=file" "-DEXPECT_EXIT=0" "-DEXPECT_STDOUT_FILE=C:/Dev.dir/projects.dat/LEEL/tests/cases/core_see.out" "-DPROGRAM=C:/Dev.dir/projects.dat/LEEL/tests/cases/core_see.leel" "-DPRELUDE_FILE=C:/Dev.dir/projects.dat/LEEL/lib/core.leel" "-DWORKING_DIRECTORY=C:/Dev.dir/projects.dat/LEEL/.codex-m6-review" "-P" "C:/Dev.dir/projects.dat/LEEL/tests/run_case.cmake"
+Directory: C:/Dev.dir/projects.dat/LEEL/.codex-m6-review
+"a27_core_see" start time: Dec 24 21:30 GTB Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"a27_core_see" end time: Dec 24 21:30 GTB Standard Time
+"a27_core_see" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 24 21:30 GTB Standard Time

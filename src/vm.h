@@ -29,6 +29,10 @@ typedef struct {
 
 typedef struct LeelVm {
     LeelBlock root;
+    /* RHS evaluation sets the owner used by allocation words such as block.new. */
+    LeelBlock *construction_owner;
+    LeelBlock *current_self;
+    size_t loader_depth;
     LeelValue *values;
     size_t size;
     size_t capacity;

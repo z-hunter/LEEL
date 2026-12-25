@@ -84,7 +84,7 @@ static void test_interactive_repl_session(void)
     body = contract != NULL ? strstr(contract, "body:") : NULL;
 
     check(status == 0, "interactive exit returns success after a recoverable error");
-    check(strstr(output_text, "LEEL 0.0.1") != NULL, "interactive banner is printed");
+    check(strstr(output_text, "LEEL 0.0.2") != NULL, "interactive banner is printed");
     check(strstr(output_text, "> ") != NULL && strstr(output_text, "... ") != NULL,
           "primary and continuation prompts are printed");
     check(strstr(output_text, "ok\n") != NULL, "successful units receive an ok response");

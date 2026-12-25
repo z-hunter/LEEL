@@ -1,0 +1,10 @@
+^C:\DEV.DIR\PROJECTS.DAT\LEEL\.CODEX-M6-REVIEW\CMAKEFILES\F0B19FAC114E72B09CD702B6AC9D8EFE\GENERATE.STAMP.RULE
+setlocal
+C:\Dev.dir\CMake\bin\cmake.exe -SC:/Dev.dir/projects.dat/LEEL -BC:/Dev.dir/projects.dat/LEEL/.codex-m6-review --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Dev.dir/projects.dat/LEEL/.codex-m6-review/LEEL.sln
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
