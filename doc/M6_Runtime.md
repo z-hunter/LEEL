@@ -64,6 +64,8 @@ The public evaluator entry points are declared in [`src/eval.h`](../src/eval.h):
 
 ## Interactive workflow
 
+`words` lists built-in primitives and visible definitions together under a single `Root:` heading. The CLI loads the standard library before the first command.
+
 The B16 workflow starts with the embedded standard library, defines and calls an uncontracted word, constructs an instance with a method, then obtains and inspects references with `'`, `see`, `.s`, and `words`. The canonical session input is [`repl_b16.in`](../tests/cases/repl_b16.in), with its expected transcript in [`repl_b16.out`](../tests/cases/repl_b16.out). The following lines show its core interactions; `exit` ends the session:
 
 ```forth

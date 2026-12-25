@@ -146,6 +146,40 @@ static void test_string_escapes_comments_and_crlf(void)
     expect_end(&lexer);
 }
 
+static void test_long_strings(void)
+{
+    static const char source[] = "[[\n\r\na\\\"b]] [=[x]]y]=] [==[z]=]q]==] [[]] name";
+    static const unsigned char first[] = { '\n', '\r', '\n', 'a', '\\', '"', 'b' };
+    static const unsigned char second[] = { 'x', ']', ']', 'y' };
+    static const unsigned char third[] = { 'z', ']', '=', ']', 'q' };
+    LeelLexer lexer;
+    LeelToken token = LEEL_TOKEN_INIT;
+
+    leel_lexer_init(&lexer, source, sizeof(source) - 1);
+    token = next_token(&lexer, LEEL_TOKEN_STRING);
+    check(leel_value_string_length(&token.string) == sizeof(first)
+              && memcmp(leel_value_string_bytes(&token.string), first, sizeof(first)) == 0,
+          "level-zero long string preserves quotes, slashes, LF, and CRLF bytes");
+    leel_token_clear(&token);
+    token = next_token(&lexer, LEEL_TOKEN_STRING);
+    check(leel_value_string_length(&token.string) == sizeof(second)
+              && memcmp(leel_value_string_bytes(&token.string), second, sizeof(second)) == 0,
+          "one-equals delimiter allows closing brackets in content");
+    leel_token_clear(&token);
+    token = next_token(&lexer, LEEL_TOKEN_STRING);
+    check(leel_value_string_length(&token.string) == sizeof(third)
+              && memcmp(leel_value_string_bytes(&token.string), third, sizeof(third)) == 0,
+          "two-equals delimiter ignores shorter closing sequences");
+    leel_token_clear(&token);
+    token = next_token(&lexer, LEEL_TOKEN_STRING);
+    check(leel_value_string_length(&token.string) == 0, "empty long string");
+    leel_token_clear(&token);
+    token = next_token(&lexer, LEEL_TOKEN_NAME);
+    check(token.line == 3 && token.column == 38, "token position after multiline long string");
+    leel_token_clear(&token);
+    expect_end(&lexer);
+}
+
 static void test_incomplete_and_error_cases(void)
 {
     static const char multiline[] = "\"a\r\nb\" name";
@@ -159,6 +193,11 @@ static void test_incomplete_and_error_cases(void)
           "incomplete string keeps cursor at token start");
     leel_lexer_init(&lexer, "\"tail\\", 6);
     check(leel_lexer_next(&lexer, &token) == LEEL_LEX_INCOMPLETE, "trailing escape is incomplete");
+    leel_lexer_init(&lexer, "[=[unfinished]]", 15);
+    check(leel_lexer_next(&lexer, &token) == LEEL_LEX_INCOMPLETE,
+          "long string requires its matching equals delimiter at EOF");
+    check(lexer.offset == 0 && lexer.error.code == LEEL_LEX_ERROR_NONE,
+          "incomplete long string keeps cursor at token start");
     leel_lexer_init(&lexer, "\"bad\\q\"", 7);
     check(leel_lexer_next(&lexer, &token) == LEEL_LEX_ERROR, "unknown escape is error");
     check(lexer.error.code == LEEL_LEX_ERROR_INVALID_ESCAPE
@@ -189,6 +228,7 @@ int main(void)
     test_punctuation_and_source_spans();
     test_integer_boundaries_and_adjacency();
     test_string_escapes_comments_and_crlf();
+    test_long_strings();
     test_incomplete_and_error_cases();
     puts("Lexer tests passed");
     return EXIT_SUCCESS;

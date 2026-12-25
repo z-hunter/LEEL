@@ -220,6 +220,58 @@ static LeelLexStatus lex_string(LeelLexer *lexer, LeelToken *out,
     return token(lexer, out, LEEL_TOKEN_STRING, start, line, column);
 }
 
+static bool is_long_string_close(const LeelLexer *lexer, size_t equals)
+{
+    size_t index = lexer->offset;
+    size_t count = 0;
+
+    if (at_end(lexer) || current(lexer) != (unsigned char)']') {
+        return false;
+    }
+    index++;
+    while (count < equals && index < lexer->length
+            && lexer->source[index] == (unsigned char)'=') {
+        index++;
+        count++;
+    }
+    return count == equals && index < lexer->length
+        && lexer->source[index] == (unsigned char)']';
+}
+
+static LeelLexStatus lex_long_string(LeelLexer *lexer, LeelToken *out,
+                                     size_t start, size_t line, size_t column,
+                                     size_t equals)
+{
+    LeelLexer scan = *lexer;
+    size_t content_start;
+    size_t content_length;
+    size_t index;
+
+    advance(&scan); /* [ */
+    while (!at_end(&scan) && current(&scan) == (unsigned char)'=') {
+        advance(&scan);
+    }
+    advance(&scan); /* [ */
+    content_start = scan.offset;
+    while (!at_end(&scan) && !is_long_string_close(&scan, equals)) {
+        advance(&scan);
+    }
+    if (at_end(&scan)) {
+        return LEEL_LEX_INCOMPLETE;
+    }
+    content_length = scan.offset - content_start;
+    advance(&scan); /* ] */
+    for (index = 0; index < equals + 1; index++) {
+        advance(&scan);
+    }
+    if (!leel_value_string(lexer->source + content_start, content_length, &out->string)) {
+        return lex_error(lexer, LEEL_LEX_ERROR_OUT_OF_MEMORY,
+                         "unable to allocate string value", line, column);
+    }
+    *lexer = scan;
+    return token(lexer, out, LEEL_TOKEN_STRING, start, line, column);
+}
+
 void leel_lexer_init(LeelLexer *lexer, const void *source, size_t length)
 {
     if (lexer == NULL) {
@@ -247,6 +299,8 @@ LeelLexStatus leel_lexer_next(LeelLexer *lexer, LeelToken *out)
     size_t line;
     size_t column;
     size_t start;
+    size_t equals;
+    size_t probe;
     unsigned char byte;
     LeelTokenType type;
 
@@ -298,6 +352,17 @@ LeelLexStatus leel_lexer_next(LeelLexer *lexer, LeelToken *out)
     }
     if (byte == (unsigned char)'"') {
         return lex_string(lexer, out, start, line, column);
+    }
+    if (byte == (unsigned char)'[') {
+        probe = start + 1;
+        equals = 0;
+        while (probe < lexer->length && lexer->source[probe] == (unsigned char)'=') {
+            probe++;
+            equals++;
+        }
+        if (probe < lexer->length && lexer->source[probe] == (unsigned char)'[') {
+            return lex_long_string(lexer, out, start, line, column, equals);
+        }
     }
     if (byte == (unsigned char)'.') {
         if (following(lexer) == (unsigned char)'s'

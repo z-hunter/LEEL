@@ -1,5 +1,5 @@
 stack: [int 5]
-Words:
+Root:
   dup: ( T -- T T )
   drop: ( T -- )
   swap: ( T U -- U T )
@@ -17,7 +17,6 @@ Words:
   file-read: ( String -- String )
   compile: ( String -- )
   build-block: ( String -- Block )
-Root:
   inc: Block#3 ( int -- int )
   twice: Block#4 ( int -- int )
   initialize: Block#5 ( Block Block -- Block )

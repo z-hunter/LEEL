@@ -17,7 +17,7 @@ body:
   [1] int 1
   [2] Code{PRIMITIVE +}
 stack: [Block#16]
-Words:
+Root:
   dup: ( T -- T T )
   drop: ( T -- )
   swap: ( T U -- U T )
@@ -35,7 +35,6 @@ Words:
   file-read: ( String -- String )
   compile: ( String -- )
   build-block: ( String -- Block )
-Root:
   square: Block#2 ( int -- int )
   inc: Block#3 ( int -- int )
   twice: Block#4 ( int -- int )

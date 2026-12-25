@@ -221,7 +221,7 @@ bool leel_display_words(FILE *output, const LeelVm *vm)
     size_t primitive_count;
     const LeelPrimitive *primitives;
     if (output == NULL || vm == NULL) return false;
-    if (fputs("Words:\n", output) == EOF) return false;
+    if (fputs("Root:\n", output) == EOF) return false;
     primitives = leel_primitive_table(&primitive_count);
     count = primitive_count < DISPLAY_LIMIT ? primitive_count : DISPLAY_LIMIT;
     for (index = 0; index < count; index++) {
@@ -230,7 +230,6 @@ bool leel_display_words(FILE *output, const LeelVm *vm)
     if (primitive_count > count
             && !out(output, "  ... %llu more built-ins\n",
                     (unsigned long long)(primitive_count - count))) return false;
-    if (fputs("Root:\n", output) == EOF) return false;
     shown = 0;
     visible_count = 0;
     for (index = 0; index < vm->root.named_count; index++) {

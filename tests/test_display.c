@@ -94,7 +94,7 @@ static void test_words_and_block_see(void)
     stream = open_output();
     check(leel_primitive_execute(&vm, "words", stream), "run words");
     (void)snprintf(expected, sizeof(expected),
-                   "Words:\n"
+                   "Root:\n"
                    "  dup: ( T -- T T )\n"
                    "  drop: ( T -- )\n"
                    "  swap: ( T U -- U T )\n"
@@ -112,7 +112,7 @@ static void test_words_and_block_see(void)
                    "  file-read: ( String -- String )\n"
                    "  compile: ( String -- )\n"
                    "  build-block: ( String -- Block )\n"
-                   "Root:\n  answer: int 42\n  square: Block#%lu ( int -- int )\n",
+                   "  answer: int 42\n  square: Block#%lu ( int -- int )\n",
                    (unsigned long)block_id);
     check_output(stream, expected);
     check(vm.root.named_count == 2, "words leaves Root catalog unchanged");
