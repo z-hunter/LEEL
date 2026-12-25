@@ -6,7 +6,7 @@
 
 LEEL is an experimental concatenative language and programmable execution environment. It explores how a small Forth-inspired core could offer the flexibility of Lua-like data structures, the code-as-data approach of Lisp, and machine-checkable contracts, without hiding the underlying machine.
 
-The project is at an early stage: a working C interpreter prototype (**Ground Zero 0.0.1**) is available, while the [language design specification](doc/LEEL.md) describes the evolving target language.
+The project is at an early stage: the accepted C interpreter prototype is **Ground Zero 0.0.1**. M6 (target release 0.0.2) is implemented and undergoing acceptance. The [language design specification](doc/LEEL.md) describes the evolving target language; document revisions are independent of language releases.
 
 ## Why LEEL?
 
@@ -167,7 +167,7 @@ Optional sanitizer builds use `-DLEEL_SANITIZERS=ON` on supported GCC/Clang tool
 
 ## Documentation and repository
 
-- [Language design — LEEL 0.0.22](doc/LEEL.md) — the evolving specification and design decisions.
+- [Language design specification](doc/LEEL.md) — the evolving specification and design decisions.
 - [Ground Zero semantics](doc/Ground_Zero_Semantics.md) — the implemented prototype's intended behavior.
 - [Prototype requirements](doc/LEEL_Prototype_TZ.md) — initial implementation scope.
 - [Acceptance tests and build results](doc/Ground_Zero_Acceptance.md) — verification of the prototype.
