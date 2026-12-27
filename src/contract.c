@@ -394,6 +394,18 @@ static bool transfer_code(LeelVm *vm, AbstractStack *stack,
         }
         abstract = (LeelAbstractValue){ contract->inputs[(size_t)code->operand].type, 0 };
         return abstract_push(vm, stack, abstract);
+    case LEEL_CODE_READ_LOCAL_FIELD:
+        if (contract == NULL || code->operand > (uint64_t)SIZE_MAX
+                || (size_t)code->operand >= contract->input_count
+                || contract->inputs[(size_t)code->operand].type != LEEL_VALUE_BLOCK
+                || (code->slot_kind == LEEL_BLOCK_SLOT_NAMED && code->key == NULL)
+                || (code->slot_kind == LEEL_BLOCK_SLOT_NUMERIC && code->slot_index == 0)
+                || (code->slot_kind != LEEL_BLOCK_SLOT_NAMED
+                    && code->slot_kind != LEEL_BLOCK_SLOT_NUMERIC)) {
+            return analysis_error(vm, "dynamic field input is unavailable or invalid");
+        }
+        /* The field type belongs to the runtime Block, so only type-free use is verifiable. */
+        return abstract_push(vm, stack, (LeelAbstractValue){ LEEL_VALUE_NONE, 0 });
     case LEEL_CODE_READ_SELF:
         return abstract_push(vm, stack, (LeelAbstractValue){ LEEL_VALUE_BLOCK, 0 });
     case LEEL_CODE_READ_SELF_SLOT:

@@ -237,6 +237,18 @@ static bool path_step(Parser *parser, size_t position, PathStep *out, bool *has_
     return true;
 }
 
+static bool path_index(Parser *parser, const LeelToken *token, size_t *out)
+{
+    int64_t index = token->integer;
+    if (index <= 0 || (uint64_t)index > (uint64_t)SIZE_MAX) {
+        parser_error(parser, token, LEEL_ERROR_INVALID_ARGUMENT,
+                     "path index must be a positive in-range integer");
+        return false;
+    }
+    *out = (size_t)index;
+    return true;
+}
+
 /* Path suffixes never search lexical parents; only the initial name does. */
 static bool resolve_path(Parser *parser, LeelBlock *scope, const BlockedName *blocked,
                          size_t start, size_t *end, ResolvedPath *out)
@@ -282,14 +294,12 @@ static bool resolve_path(Parser *parser, LeelBlock *scope, const BlockedName *bl
         }
         next = container.as.block;
         if (step.numeric) {
-            int64_t index = step.component->integer;
-            if (index <= 0 || (uint64_t)index > (uint64_t)SIZE_MAX) {
+            size_t index;
+            if (!path_index(parser, step.component, &index)) {
                 leel_value_clear(&container);
-                parser_error(parser, step.component, LEEL_ERROR_INVALID_ARGUMENT,
-                             "path index must be a positive in-range integer");
                 return false;
             }
-            status = leel_block_find_numeric(next, (size_t)index, &slot);
+            status = leel_block_find_numeric(next, index, &slot);
         } else {
             status = find_named_slot_span(next, step.component, &slot)
                 ? LEEL_BLOCK_OK : LEEL_BLOCK_NOT_FOUND;
@@ -1034,7 +1044,7 @@ static bool compile_block_name(Parser *parser, LeelBlock *block,
     LeelBlock *target;
     LeelBlockSlotRef slot;
     const LeelPrimitive *primitive;
-    LeelValue code;
+    LeelValue code = LEEL_VALUE_INIT;
     LeelBlockStatus status;
     NameResolution resolution;
     size_t local_index;
@@ -1114,9 +1124,54 @@ static bool compile_path_instruction(Parser *parser, LeelBlock *block,
 {
     ResolvedPath path;
     LeelValue target = LEEL_VALUE_INIT;
-    LeelValue code;
+    LeelValue code = LEEL_VALUE_INIT;
     LeelBlockStatus status;
     size_t local_index;
+
+    if (opcode == LEEL_CODE_READ_SLOT && start < parser->count
+            && parser->tokens[start].type == LEEL_TOKEN_NAME && allow_locals
+            && contract_input_index(locals, &parser->tokens[start], &local_index)
+            && start + 1 < parser->count
+            && (parser->tokens[start + 1].type == LEEL_TOKEN_DOT
+                || parser->tokens[start + 1].type == LEEL_TOKEN_LBRACKET)) {
+        const LeelToken *input = &parser->tokens[start];
+        PathStep step;
+        bool has_step;
+        LeelValueType input_type = locals->contract->inputs[local_index].type;
+
+        if (input_type != LEEL_VALUE_BLOCK) {
+            parser_error(parser, input, LEEL_ERROR_TYPE,
+                         "dynamic field access requires a Block input");
+            return false;
+        }
+        if (!path_step(parser, start + 1, &step, &has_step) || !has_step) return false;
+        if (step.next < parser->count
+                && (parser->tokens[step.next].type == LEEL_TOKEN_DOT
+                    || parser->tokens[step.next].type == LEEL_TOKEN_LBRACKET)) {
+            parser_error(parser, &parser->tokens[step.next], LEEL_ERROR_INVALID_ARGUMENT,
+                         "dynamic input access supports one field or index");
+            return false;
+        }
+        size_t index = 0;
+        if (step.numeric && !path_index(parser, step.component, &index)) return false;
+        if (!leel_value_local_field_code(local_index,
+                step.numeric ? LEEL_BLOCK_SLOT_NUMERIC : LEEL_BLOCK_SLOT_NAMED,
+                index,
+                step.numeric ? NULL : step.component->source,
+                step.numeric ? 0 : step.component->length, &code)) {
+            parser_error(parser, step.component, LEEL_ERROR_OUT_OF_MEMORY,
+                         "unable to retain dynamic field name");
+            return false;
+        }
+        status = leel_block_append(block, &code);
+        leel_value_clear(&code);
+        if (status != LEEL_BLOCK_OK) {
+            fail_block_status(parser, input, status);
+            return false;
+        }
+        *end = step.next;
+        return true;
+    }
 
     if (token_is_name(&parser->tokens[start], "self")) {
         LeelBlock *template = block->owner;

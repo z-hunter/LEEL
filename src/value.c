@@ -60,6 +60,25 @@ LeelValue leel_value_local_code(size_t input_index)
     return result;
 }
 
+bool leel_value_local_field_code(size_t input_index, uint8_t slot_kind,
+                                 size_t slot_index, const void *key,
+                                 size_t key_length, LeelValue *out)
+{
+    LeelValue name = LEEL_VALUE_INIT;
+    if (out == NULL || out->type != LEEL_VALUE_NONE
+            || (slot_kind != LEEL_BLOCK_SLOT_NAMED
+                && slot_kind != LEEL_BLOCK_SLOT_NUMERIC)
+            || (slot_kind == LEEL_BLOCK_SLOT_NAMED
+                && !leel_value_string(key, key_length, &name))) return false;
+    out->type = LEEL_VALUE_CODE;
+    out->as.code.operand = (uint64_t)input_index;
+    out->as.code.slot_kind = slot_kind;
+    if (slot_kind == LEEL_BLOCK_SLOT_NAMED) out->as.code.key = name.as.string;
+    else out->as.code.slot_index = slot_index;
+    out->as.code.opcode = LEEL_CODE_READ_LOCAL_FIELD;
+    return true;
+}
+
 LeelValue leel_value_execute_code(void)
 {
     LeelValue result = LEEL_VALUE_INIT;
@@ -137,6 +156,12 @@ bool leel_value_copy(const LeelValue *source, LeelValue *out)
             }
             source->lease->references++;
         }
+    } else if (source->type == LEEL_VALUE_CODE
+            && source->as.code.opcode == LEEL_CODE_READ_LOCAL_FIELD
+            && source->as.code.slot_kind == LEEL_BLOCK_SLOT_NAMED
+            && source->as.code.key != NULL) {
+        if (source->as.code.key->references == SIZE_MAX) return false;
+        source->as.code.key->references++;
     }
     *out = *source;
     return true;
@@ -204,9 +229,13 @@ void leel_value_clear(LeelValue *value)
     }
     if (value->type == LEEL_VALUE_STRING && value->as.string != NULL) {
         value->as.string->references--;
-        if (value->as.string->references == 0) {
-            free(value->as.string);
-        }
+        if (value->as.string->references == 0) free(value->as.string);
+    } else if (value->type == LEEL_VALUE_CODE
+            && value->as.code.opcode == LEEL_CODE_READ_LOCAL_FIELD
+            && value->as.code.slot_kind == LEEL_BLOCK_SLOT_NAMED
+            && value->as.code.key != NULL) {
+        value->as.code.key->references--;
+        if (value->as.code.key->references == 0) free(value->as.code.key);
     } else if (value->type == LEEL_VALUE_BLOCK && value->as.block != NULL) {
         leel_block_release(value->as.block);
     }

@@ -1,6 +1,8 @@
 #include "eval.h"
 #include "execute.h"
 #include "primitives.h"
+#include "display.h"
+#include "block.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -208,6 +210,162 @@ static void test_block_argument_is_a_reference_until_execute(void)
               && vm.values[0].as.integer == 7,
           "reading the named Block input returns its reference and execute runs it");
     leel_vm_destroy(&vm);
+}
+
+static void test_dynamic_block_reads_named_and_numeric(void)
+{
+    static const char source[] =
+        "read-name: (b:Block -- ) { b.x print } ; "
+        "read-index: (b:Block -- ) { b[1] print } ; "
+        "read-string: (b:Block -- ) { b.label print } ; "
+        "{ y: 7 ; x: 41 ; } read-name { 73 } read-index "
+        "{ x: 52 ; y: 8 ; } read-name { 89 } read-index "
+        "{ label: \"hello\" ; } read-string";
+    LeelVm vm;
+    FILE *output = tmpfile();
+    static const char expected[] = "41\n73\n52\n89\nhello\n";
+    char printed[sizeof(expected)] = {0};
+
+    check(output != NULL, "open temporary output for dynamic Block reads");
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, output, false) == LEEL_EVAL_OK,
+          "read named and numeric fields from each Block argument");
+    rewind(output);
+    check(fread(printed, 1, sizeof(expected) - 1, output) == sizeof(expected) - 1
+              && memcmp(printed, expected, sizeof(expected) - 1) == 0,
+          "dynamic reads select the supplied instance's field without changing its value");
+    check(leel_vm_stack_size(&vm) == 0, "print consumes each dynamically read value");
+    leel_vm_destroy(&vm);
+    fclose(output);
+}
+
+static void test_dynamic_block_read_failures_restore_call_frame(void)
+{
+    static const char missing[] =
+        "read: (b:Block -- ) { b.x drop } ; { y: 1 ; } read";
+    static const char wrong_type[] = "read: (b:Block -- ) { b.x drop } ; 10 read";
+    static const char missing_index[] = "read: (b:Block -- ) { b[2] drop } ; { 1 } read";
+    static const char call[] = "read";
+    LeelVm vm;
+    LeelBlock invalid;
+    LeelValue value = LEEL_VALUE_INIT;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, missing, sizeof(missing) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "report a missing dynamic named field");
+    check(vm.size == 1 && vm.values[0].type == LEEL_VALUE_BLOCK,
+          "missing-field failure restores the caller's Block argument");
+    leel_vm_destroy(&vm);
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, wrong_type, sizeof(wrong_type) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject a non-Block value passed to a Block input");
+    check(vm.size == 1 && vm.values[0].type == LEEL_VALUE_INT
+              && vm.values[0].as.integer == 10,
+          "input-type failure restores the caller's original stack value");
+    leel_vm_destroy(&vm);
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, missing_index, sizeof(missing_index) - 1, stdout, false)
+              == LEEL_EVAL_ERROR,
+          "report an out-of-range dynamic numeric field");
+    check(vm.size == 1 && vm.values[0].type == LEEL_VALUE_BLOCK,
+          "out-of-range failure restores the caller's Block argument");
+    leel_vm_destroy(&vm);
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, "read: (b:Block -- ) { b.x drop } ;",
+                         sizeof("read: (b:Block -- ) { b.x drop } ;") - 1,
+                         stdout, false) == LEEL_EVAL_OK,
+          "define an accessor before invalidating its input Block");
+    check(leel_block_init(&invalid, 0) == LEEL_BLOCK_OK,
+          "initialize an independently owned Block handle");
+    value.type = LEEL_VALUE_BLOCK;
+    value.as.block = &invalid;
+    check(leel_vm_push(&vm, &value), "push the live Block handle as an argument");
+    leel_block_destroy(&invalid);
+    check(leel_eval_unit(&vm, call, sizeof(call) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject access through an invalidated Block handle");
+    check(vm.size == 1 && vm.values[0].type == LEEL_VALUE_BLOCK
+              && !leel_block_is_alive(vm.values[0].as.block),
+          "invalid-handle failure restores the original stack value");
+    leel_vm_destroy(&vm);
+}
+
+static void test_dynamic_block_read_is_inert_and_cloneable(void)
+{
+    static const char source[] =
+        "read: (b:Block -- ) { b.x drop } ; "
+        "copy: (word:Block -- Block) { word new-block } ; "
+        "{ x: { 99 } ; } dup 'read copy execute read";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, sizeof(source) - 1, stdout, false) == LEEL_EVAL_OK,
+          "use a cloned accessor and read a Block-valued field");
+    check(leel_vm_stack_size(&vm) == 0,
+          "reading and dropping a Block-valued field never executes that field");
+    leel_vm_destroy(&vm);
+}
+
+static void test_dynamic_block_read_rejects_unproven_typed_use(void)
+{
+    static const char typed[] = "bad: (b:Block -- int) { b.x 1 + } ;";
+    static const char quoted[] = "bad: (b:Block -- ) { 'b.x drop } ;";
+    LeelVm vm;
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, typed, sizeof(typed) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject arithmetic on a dynamically typed field");
+    check(vm.root.named_count == 0, "do not publish a word with an unproven typed operation");
+    leel_vm_destroy(&vm);
+
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, quoted, sizeof(quoted) - 1, stdout, false) == LEEL_EVAL_ERROR,
+          "reject apostrophe references through a dynamic Block argument");
+    leel_vm_destroy(&vm);
+}
+
+static void test_dynamic_block_read_uses_local_shadow_and_owned_key(void)
+{
+    static const char prefix[] = "b: { x: 1 ; } ; ";
+    static const char suffix[] = " read: (b:Block -- ) { b.x print } ;";
+    size_t length = sizeof(prefix) - 1 + sizeof(suffix) - 1;
+    char *source = (char *)malloc(length);
+    FILE *output = tmpfile();
+    LeelVm vm;
+    LeelBlock *reader;
+    char printed[1] = {0};
+
+    check(source != NULL && output != NULL, "allocate source and output for dynamic-key lifetime");
+    memcpy(source, prefix, sizeof(prefix) - 1);
+    memcpy(source + sizeof(prefix) - 1, suffix, sizeof(suffix) - 1);
+    leel_vm_init(&vm);
+    check(leel_eval_unit(&vm, source, length, output, false) == LEEL_EVAL_OK,
+          "allow a named Block input to shadow a same-named Root value");
+    memset(source, '!', length);
+    free(source);
+    reader = vm.root.named[1].value.as.block;
+    check(reader->numeric_count == 2 && reader->numeric[0].type == LEEL_VALUE_CODE
+              && reader->numeric[0].as.code.opcode == LEEL_CODE_READ_LOCAL_FIELD,
+          "compile dynamic named access as a distinct local-field instruction");
+    check(leel_eval_unit(&vm, "{ x: 2 ; } read", sizeof("{ x: 2 ; } read") - 1,
+                         output, false) == LEEL_EVAL_OK,
+          "execute a dynamic read after the original source buffer has been released");
+    rewind(output);
+    check(fread(printed, 1, sizeof(printed), output) == sizeof(printed) && printed[0] == '2',
+          "resolve a shadowing local against the passed Block after source storage is gone");
+    check(leel_display_see(output, &vm, &vm.root.named[1].value),
+          "display compiled dynamic access after its source buffer is gone");
+    rewind(output);
+    {
+        char display[512] = {0};
+        size_t count = fread(display, 1, sizeof(display) - 1, output);
+        check(count > 0 && strstr(display, "x") != NULL,
+              "introspection retains the dynamic field key independently of source text");
+    }
+    leel_vm_destroy(&vm);
+    fclose(output);
 }
 
 static void test_qualified_uncontracted_name_calls_and_quote_references(void)
@@ -592,6 +750,11 @@ int main(void)
     test_zero_input_effect_keeps_block_identity();
     test_uncontracted_block_is_called_by_name();
     test_block_argument_is_a_reference_until_execute();
+    test_dynamic_block_reads_named_and_numeric();
+    test_dynamic_block_read_failures_restore_call_frame();
+    test_dynamic_block_read_is_inert_and_cloneable();
+    test_dynamic_block_read_rejects_unproven_typed_use();
+    test_dynamic_block_read_uses_local_shadow_and_owned_key();
     test_qualified_uncontracted_name_calls_and_quote_references();
     test_redefinition_replaces_user_word();
     test_redefinition_of_primitive_is_rejected();

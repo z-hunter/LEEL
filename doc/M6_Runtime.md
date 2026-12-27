@@ -10,6 +10,20 @@ Calling a name or qualified Block-valued path executes its Block. An apostrophe 
 
 Concrete contracts are checked when a definition is built and again at runtime. The current abstract stack analysis checks input and output types, stack counts, and known operations in the body; it can follow statically known calls and `execute` targets. Runtime call frames check actual input types and output count/types, and restore the original inputs when a contracted call fails. Named inputs are read-only local values. Contracts do not describe effects, field requirements, override compatibility, or arbitrary behavior. An uncontracted Block uses the live caller stack, so its stack effect is not checked.
 
+## Reading a Block argument
+
+The current interpreter supports direct reads through a named Block input. The field name or one-based index is resolved against the actual argument at each call.
+
+```forth
+p: ( b:Block -- ) { b.x print } ;
+{ x: 10 ; } p
+{ y: 20 ; x: "hello" ; } p
+first: ( b:Block -- ) { b[1] print } ;
+{ 42 } first
+```
+
+These calls print `10`, `hello` and `42`. A missing field or index fails the call and restores its inputs. Reading a Block-valued field pushes a reference without executing the field. The contract only guarantees a Block, so consumers such as `print` can accept the result, while `b.x 1 +` requires proof that the field is an integer. This extension covers single-step reads. Writes and chained paths through an argument remain outside this subset.
+
 ## Blocks, construction, and methods
 
 The C primitives `new-block`, `move-block` and `initialize-block` back small words in [`lib/core.leel`](../lib/core.leel): `new`, `block.new`, `block.move`, `initialize` and `block.initialize`.

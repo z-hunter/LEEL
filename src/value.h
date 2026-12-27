@@ -25,6 +25,7 @@ typedef enum {
     LEEL_CODE_WRITE_SLOT,
     LEEL_CODE_REF_PRIMITIVE,
     LEEL_CODE_READ_LOCAL,
+    LEEL_CODE_READ_LOCAL_FIELD,
     LEEL_CODE_CALL_SLOT,
     LEEL_CODE_CALL_METHOD,
     LEEL_CODE_CALL_STANDARD_METHOD,
@@ -37,7 +38,11 @@ typedef enum {
 
 typedef struct {
     uint64_t operand;
-    size_t slot_index;
+    /* A dynamic named-field Code owns key; other operations use slot_index. */
+    union {
+        size_t slot_index;
+        LeelString *key;
+    };
     LeelCodeOp opcode;
     uint8_t slot_kind;
 } LeelCode;
@@ -60,6 +65,9 @@ LeelValue leel_value_int(int64_t value);
 LeelValue leel_value_primitive_code(size_t primitive_index);
 LeelValue leel_value_primitive_reference_code(size_t primitive_index);
 LeelValue leel_value_local_code(size_t input_index);
+bool leel_value_local_field_code(size_t input_index, uint8_t slot_kind,
+                                 size_t slot_index, const void *key,
+                                 size_t key_length, LeelValue *out);
 LeelValue leel_value_execute_code(void);
 LeelValue leel_value_self_code(void);
 LeelValue leel_value_slot_code(uint64_t owner_id, uint8_t slot_kind, size_t slot_index);

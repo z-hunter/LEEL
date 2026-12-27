@@ -2,6 +2,7 @@
 
 #include "primitives.h"
 
+#include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -226,6 +227,69 @@ static bool execute_instruction(LeelVm *vm, const LeelValue *instruction,
                                           "Code refers to an unavailable named input");
         }
         return leel_vm_push(vm, &inputs[(size_t)code->operand]);
+    case LEEL_CODE_READ_LOCAL_FIELD:
+    {
+        LeelBlock *source;
+        if (contract == NULL || code->operand >= (uint64_t)input_count
+                || code->operand >= (uint64_t)contract->input_count
+                || contract->inputs[(size_t)code->operand].type != LEEL_VALUE_BLOCK) {
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                          "Code refers to an unavailable Block input");
+        }
+        if (inputs[(size_t)code->operand].type != LEEL_VALUE_BLOCK
+                || !leel_block_is_alive(inputs[(size_t)code->operand].as.block)) {
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_TYPE,
+                                          "dynamic field input is not a live Block");
+        }
+        source = inputs[(size_t)code->operand].as.block;
+        if (code->slot_kind == LEEL_BLOCK_SLOT_NAMED) {
+            LeelValue key = LEEL_VALUE_INIT;
+            if (code->key == NULL) {
+                return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                              "Code has no dynamic field name");
+            }
+            key.type = LEEL_VALUE_STRING;
+            key.as.string = code->key;
+            status = leel_block_find_name(source,
+                (const char *)leel_value_string_bytes(&key), &slot);
+        } else if (code->slot_kind == LEEL_BLOCK_SLOT_NUMERIC) {
+            status = leel_block_find_numeric(source, code->slot_index, &slot);
+        } else {
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                          "Code has an invalid dynamic field kind");
+        }
+        if (status == LEEL_BLOCK_NOT_FOUND && code->slot_kind == LEEL_BLOCK_SLOT_NAMED) {
+            LeelValue key = LEEL_VALUE_INIT;
+            key.type = LEEL_VALUE_STRING;
+            key.as.string = code->key;
+            leel_vm_set_context(vm, leel_value_string_bytes(&key),
+                                leel_value_string_length(&key));
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                          "dynamic Block field not found");
+        }
+        if (status == LEEL_BLOCK_OUT_OF_RANGE) {
+            char context[32];
+            int length = snprintf(context, sizeof(context), "%llu",
+                                  (unsigned long long)code->slot_index);
+            if (length > 0) leel_vm_set_context(vm, context, (size_t)length);
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                          "dynamic Block index out of range");
+        }
+        if (status != LEEL_BLOCK_OK) return block_error(vm, status);
+        status = leel_block_read(source, slot, &target);
+        if (status != LEEL_BLOCK_OK) return block_error(vm, status);
+        if (target.type == LEEL_VALUE_BLOCK && !leel_block_is_alive(target.as.block)) {
+            leel_value_clear(&target);
+            return leel_vm_set_diagnostic(vm, LEEL_ERROR_INVALID_ARGUMENT,
+                                          "dynamic Block field contains an invalid Block");
+        }
+        if (!leel_vm_push(vm, &target)) {
+            leel_value_clear(&target);
+            return false;
+        }
+        leel_value_clear(&target);
+        return true;
+    }
     case LEEL_CODE_CALL_SLOT:
     case LEEL_CODE_CALL_METHOD:
     case LEEL_CODE_CALL_STANDARD_METHOD:

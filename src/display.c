@@ -84,6 +84,34 @@ static bool display_code(FILE *stream, const LeelVm *vm, const LeelCode *code,
             if (name != NULL) return out(stream, "Code{READ_LOCAL %s}", name);
         }
         return out(stream, "Code{READ_LOCAL input[%llu]}", (unsigned long long)code->operand);
+    case LEEL_CODE_READ_LOCAL_FIELD:
+    {
+        const char *input_name = NULL;
+        if (context != NULL && context->has_contract
+                && code->operand < (uint64_t)context->contract.input_count) {
+            input_name = context->contract.inputs[(size_t)code->operand].name;
+        }
+        if (code->slot_kind == LEEL_BLOCK_SLOT_NAMED && code->key != NULL) {
+            LeelValue key = LEEL_VALUE_INIT;
+            key.type = LEEL_VALUE_STRING;
+            key.as.string = code->key;
+            return input_name != NULL
+                ? out(stream, "Code{READ_LOCAL_FIELD %s.%s}", input_name,
+                      (const char *)leel_value_string_bytes(&key))
+                : out(stream, "Code{READ_LOCAL_FIELD input[%llu].%s}",
+                      (unsigned long long)code->operand,
+                      (const char *)leel_value_string_bytes(&key));
+        }
+        if (code->slot_kind == LEEL_BLOCK_SLOT_NUMERIC) {
+            return input_name != NULL
+                ? out(stream, "Code{READ_LOCAL_FIELD %s[%llu]}", input_name,
+                      (unsigned long long)code->slot_index)
+                : out(stream, "Code{READ_LOCAL_FIELD input[%llu][%llu]}",
+                      (unsigned long long)code->operand,
+                      (unsigned long long)code->slot_index);
+        }
+        return out(stream, "Code{READ_LOCAL_FIELD invalid-field}");
+    }
     case LEEL_CODE_READ_SLOT: operation = "READ_SLOT"; break;
     case LEEL_CODE_REF_SLOT: operation = "REF_SLOT"; break;
     case LEEL_CODE_WRITE_SLOT: operation = "WRITE_SLOT"; break;
