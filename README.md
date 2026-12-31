@@ -1,4 +1,4 @@
-![LEEL logo](doc/leel-logo.webp)
+![LEEL logo](doc/leel-logo.svg)
 
 # LEEL — Lean Executor Lang
 
