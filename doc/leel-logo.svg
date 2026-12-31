@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 900" role="img" aria-labelledby="title">
+<title id="title">leel</title>
+<g transform="translate(33 35)">
+<g id="symbol">
+<rect x="0" y="0" width="318" height="225" fill="#125CF0"/>
+<rect x="361" y="0" width="212" height="225" fill="#FFDF00"/>
+<rect x="0" y="273" width="211" height="220" fill="#125CF0"/>
+<rect x="254" y="273" width="319" height="220" fill="#89C7F8"/>
+</g>
+<g id="wordmark" fill="#0B1020">
+<rect x="0" y="568" width="51" height="260"/>
+<path id="e" fill-rule="evenodd" d="M279 743 H132 C137 769 156 784 184 784 C204 784 221 775 234 756 L273 771 C253 810 222 830 183 830 C124 830 82 787 82 730 C82 672 124 627 182 627 C241 627 280 670 280 729 Z M132 703 H236 C230 682 210 669 183 669 C157 669 139 682 132 703 Z"/>
+<use href="#e" x="217"/>
+<rect x="522" y="568" width="51" height="260"/>
+</g>
+</g>
+</svg>
