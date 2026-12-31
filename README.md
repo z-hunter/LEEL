@@ -1,4 +1,4 @@
-![LEEL logo](doc/leel-logo.svg)
+<img src="doc/leel-logo.svg" alt="LEEL logo" width="213" />
 
 # LEEL — Lean Executor Lang
 
